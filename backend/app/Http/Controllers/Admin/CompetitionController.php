@@ -3,25 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Competition;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class CompetitionController extends Controller
 {
-    public const CATEGORIES = [
-        'Software Development',
-        'UI/UX Design',
-        'Mobile Apps',
-        'Web Development',
-        'Data Science / AI',
-        'Cyber Security (CTF)',
-        'IoT & Hardware',
-        'Competitive Programming',
-        'Business Plan & Pitching',
-        'Karya Ilmiah / Paper',
-    ];
-
     public const LEVELS = ['Kampus', 'Regional', 'Nasional', 'Internasional'];
 
     public const STATUSES = [
@@ -101,7 +89,7 @@ class CompetitionController extends Controller
     {
         return view('admin.competitions.form', [
             'competition' => $competition,
-            'categories' => self::CATEGORIES,
+            'categories' => Category::names(),
             'levels' => self::LEVELS,
             'statuses' => self::STATUSES,
         ]);
@@ -109,11 +97,15 @@ class CompetitionController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'title' => 'required|string|max:255',
             'organizer' => 'required|string|max:255',
             'description' => 'required|string',
-            'category' => 'required|string|max:100',
+            'category' => [
+                'required', 'string',
+                Rule::when($request->input('category') !== Category::OTHER, [Rule::exists('categories', 'name')]),
+            ],
+            'custom_category' => ['nullable', 'required_if:category,' . Category::OTHER, 'string', 'max:100'],
             'level' => ['required', Rule::in(self::LEVELS)],
             'start_date' => 'nullable|date',
             'deadline' => 'required|date',
@@ -128,11 +120,23 @@ class CompetitionController extends Controller
             'organizer' => 'penyelenggara',
             'description' => 'deskripsi',
             'category' => 'kategori',
+            'custom_category' => 'kategori lain',
             'level' => 'tingkat',
             'deadline' => 'deadline pendaftaran',
             'event_date' => 'tanggal pelaksanaan',
             'registration_url' => 'link pendaftaran',
             'poster_url' => 'URL poster',
+        ], [
+            'custom_category.required_if' => 'Tulis nama kategorinya.',
         ]);
+
+        // "Lain-lain": the typed category joins the managed list so it also
+        // shows up in the app filters.
+        if ($data['category'] === Category::OTHER) {
+            $data['category'] = Category::findOrCreateByName($data['custom_category'])->name;
+        }
+        unset($data['custom_category']);
+
+        return $data;
     }
 }

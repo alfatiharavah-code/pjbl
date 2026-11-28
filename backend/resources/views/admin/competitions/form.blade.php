@@ -25,13 +25,32 @@
                 <x-admin.field label="Penyelenggara" name="organizer">
                     <input id="organizer" name="organizer" value="{{ old('organizer', $competition->organizer) }}" required class="input">
                 </x-admin.field>
+                @php
+                    $other = \App\Models\Category::OTHER;
+                    $selectedCategory = old('category', $competition->category);
+                    // A category that is no longer in the list is shown in the "Lain-lain" box.
+                    $customCategory = old('custom_category', $selectedCategory && $selectedCategory !== $other && !in_array($selectedCategory, $categories, true) ? $selectedCategory : '');
+                    if ($customCategory !== '') {
+                        $selectedCategory = $other;
+                    }
+                @endphp
                 <x-admin.field label="Kategori" name="category">
-                    <input id="category" name="category" list="category-list" value="{{ old('category', $competition->category) }}" required class="input">
-                    <datalist id="category-list">
+                    <select id="category" name="category" required class="input" data-other-select="custom-category-field">
+                        <option value="" disabled @selected(!$selectedCategory)>Pilih kategori</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category }}">
+                            <option @selected($selectedCategory === $category)>{{ $category }}</option>
                         @endforeach
-                    </datalist>
+                        <option value="{{ $other }}" @selected($selectedCategory === $other)>Lain-lain</option>
+                    </select>
+                    <div id="custom-category-field" @class(['space-y-2', 'hidden' => $selectedCategory !== $other])>
+                        <input id="custom_category" name="custom_category" value="{{ $customCategory }}" maxlength="100"
+                               class="input" placeholder="Tulis kategori lomba" aria-label="Kategori lain">
+                        @error('custom_category')
+                            <p class="text-xs text-rose-700">{{ $message }}</p>
+                        @else
+                            <p class="text-xs text-slate-500">Kategori ini akan ditambahkan ke daftar Kategori</p>
+                        @enderror
+                    </div>
                 </x-admin.field>
                 <x-admin.field label="Tingkat" name="level">
                     <select id="level" name="level" class="input">

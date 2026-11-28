@@ -177,5 +177,20 @@ void main() {
         throwsA(predicate((e) => e.toString().contains('Akses ditolak'))),
       );
     });
+  
+    test('fetchCategories returns names in server order', () async {
+      final api = ApiClient(
+        baseUrl: 'http://test/api',
+        httpClient: MockClient((request) async {
+          expect(request.url.path, '/api/categories');
+          return http.Response(
+            jsonEncode({'success': true, 'data': [{'id': 2, 'name': 'Mobile Apps'}, {'id': 1, 'name': 'Game Dev'}]}),
+            200,
+          );
+        }),
+      );
+
+      expect(await CompetitionService(api: api, session: db).fetchCategories(), ['Mobile Apps', 'Game Dev']);
+    });
   });
 }

@@ -25,6 +25,11 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
   final _deskripsiController = TextEditingController();
   final _tujuanTimController = TextEditingController();
   final _ideKonsepController = TextEditingController();
+  final _customCategoryController = TextEditingController();
+
+  /// Dropdown value for "Lain-lain", which reveals a free-text category field.
+  static const _otherCategory = '__lainnya__';
+  bool _categoryResolved = false;
   
   String? _selectedCompetitionId;
   String _namaLomba = '';
@@ -67,6 +72,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
     _deskripsiController.dispose();
     _tujuanTimController.dispose();
     _ideKonsepController.dispose();
+    _customCategoryController.dispose();
     super.dispose();
   }
 
@@ -122,7 +128,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
         ownerName: isEdit ? widget.teamToEdit!.ownerName : user.nama,
         ownerAvatar: isEdit ? widget.teamToEdit!.ownerAvatar : user.fotoProfil,
         deskripsi: _deskripsiController.text.trim(),
-        kategori: _selectedCategory,
+        kategori: _effectiveCategory,
         tujuanTim: _tujuanTimController.text.trim(),
         ideKonsep: _ideKonsepController.text.trim(),
         skillsNeeded: _selectedSkills,
@@ -161,9 +167,28 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
     }
   }
 
+  String get _effectiveCategory =>
+      _selectedCategory == _otherCategory ? _customCategoryController.text.trim() : _selectedCategory;
+
   @override
   Widget build(BuildContext context) {
     final comps = ref.watch(allCompetitionsProvider).value ?? const <CompetitionModel>[];
+    final categoriesAsync = ref.watch(categoriesProvider);
+    final categoryOptions = categoriesAsync.value ?? const <String>[];
+    // A category that is not in the official list (typed earlier, or renamed
+    // by admins) opens in "Lain-lain" with its text prefilled.
+    if (!_categoryResolved && categoriesAsync.hasValue) {
+      _categoryResolved = true;
+      if (_selectedCategory.isNotEmpty &&
+          _selectedCategory != _otherCategory &&
+          !categoryOptions.contains(_selectedCategory)) {
+        _customCategoryController.text = _selectedCategory;
+        _selectedCategory = _otherCategory;
+      }
+    }
+    final dropdownValue = _selectedCategory == _otherCategory || categoryOptions.contains(_selectedCategory)
+        ? _selectedCategory
+        : null;
     final isEdit = widget.teamToEdit != null;
 
     return Scaffold(
@@ -188,11 +213,12 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               const SizedBox(height: 16),
 
               // Competition selection
-              const Text('Lomba yang Ingin Diikuti', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              const Text('Lomba yang diikuti', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 value: comps.any((c) => c.competitionId == _selectedCompetitionId) ? _selectedCompetitionId : null,
-                hint: Text(_namaLomba.isNotEmpty ? _namaLomba : 'Pilih dari daftar lomba resmi...'),
+                hint: Text(_namaLomba.isNotEmpty ? _namaLomba : 'Pilih dari daftar lomba resmi', overflow: TextOverflow.ellipsis),
                 decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
                 items: comps.map((c) => DropdownMenuItem(
                   value: c.competitionId,
@@ -211,16 +237,37 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               const SizedBox(height: 16),
 
               // Category dropdown
-              const Text('Kategori Lomba', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              const Text('Kategori lomba', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
-                value: AppConstants.competitionCategories.contains(_selectedCategory) ? _selectedCategory : AppConstants.competitionCategories[1],
+                isExpanded: true,
+                value: dropdownValue,
                 decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
-                items: AppConstants.competitionCategories.where((c) => c != 'Semua').map((cat) {
-                  return DropdownMenuItem(value: cat, child: Text(cat, style: const TextStyle(fontSize: 13)));
-                }).toList(),
+                hint: const Text('Pilih kategori'),
+                items: [
+                  for (final cat in categoryOptions)
+                    DropdownMenuItem(value: cat, child: Text(cat, style: const TextStyle(fontSize: 14))),
+                  const DropdownMenuItem(
+                    value: _otherCategory,
+                    child: Text('Lain-lain', style: TextStyle(fontSize: 14)),
+                  ),
+                ],
+                validator: (val) => val == null ? 'Pilih kategori lomba' : null,
                 onChanged: (val) => setState(() => _selectedCategory = val!),
               ),
+              if (_selectedCategory == _otherCategory) ...[
+                const SizedBox(height: 8),
+                CustomTextField(
+                  controller: _customCategoryController,
+                  hint: 'Tulis kategori lomba',
+                  validator: (val) {
+                    final text = val?.trim() ?? '';
+                    if (text.isEmpty) return 'Tulis nama kategorinya';
+                    if (text.length > 100) return 'Maksimal 100 karakter';
+                    return null;
+                  },
+                ),
+              ],
               const SizedBox(height: 16),
 
               CustomTextField(
@@ -248,23 +295,18 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               const SizedBox(height: 16),
 
               // Max Members
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              const Text('Jumlah anggota maksimal', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  const Text('Maksimal Anggota Tim:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                  Row(
-                    children: [2, 3, 4, 5].map((n) {
-                      final isSelected = _maxMembers == n;
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: ChoiceChip(
-                          label: Text('$n orang'),
-                          selected: isSelected,
-                          onSelected: (selected) => setState(() => _maxMembers = n),
-                        ),
-                      );
-                    }).toList(),
-                  ),
+                  for (final n in [2, 3, 4, 5])
+                    ChoiceChip(
+                      label: Text('$n orang'),
+                      selected: _maxMembers == n,
+                      onSelected: (_) => setState(() => _maxMembers = n),
+                    ),
                 ],
               ),
               const SizedBox(height: 20),

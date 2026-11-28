@@ -14,6 +14,7 @@
     $nav = [
         ['route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'icon' => 'home', 'label' => 'Beranda'],
         ['route' => 'admin.competitions.index', 'match' => 'admin.competitions.*', 'icon' => 'trophy', 'label' => 'Lomba'],
+        ['route' => 'admin.categories.index', 'match' => 'admin.categories.*', 'icon' => 'tag', 'label' => 'Kategori'],
         ['route' => 'admin.teams.index', 'match' => 'admin.teams.*', 'icon' => 'team', 'label' => 'Tim'],
         ['route' => 'admin.users.index', 'match' => 'admin.users.*', 'icon' => 'users', 'label' => 'Mahasiswa'],
         ['route' => 'admin.students.index', 'match' => 'admin.students.*', 'icon' => 'id', 'label' => 'Master NPM'],
