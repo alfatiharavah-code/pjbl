@@ -11,7 +11,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(appDatabaseProvider).currentUser;
+    final user = ref.watch(currentUserProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -33,7 +33,7 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Informasi Akun TRPL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                const Text('Informasi Akun TRPL', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 12),
                 _buildInfoRow('Nama', user?.nama ?? '-'),
                 _buildInfoRow('NPM', user?.npm ?? '-'),
@@ -56,7 +56,7 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Tentang Aplikasi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                const Text('Tentang Aplikasi', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 12),
                 _buildInfoRow('Aplikasi', AppConstants.appName),
                 _buildInfoRow('Versi', AppConstants.appVersion),
@@ -76,14 +76,14 @@ class SettingsScreen extends ConsumerWidget {
               showDialog(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Konfirmasi Keluar'),
+                  title: const Text('Keluar dari akun?'),
                   content: const Text('Apakah Anda yakin ingin keluar dari akun Skull Link?'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
                     TextButton(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        ref.read(appDatabaseProvider).logout();
+                        ref.read(authServiceProvider).logout();
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -109,7 +109,7 @@ class SettingsScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+          Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
         ],
       ),
     );

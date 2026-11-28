@@ -29,7 +29,7 @@ class ProfileController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Profil berhasil diperbarui.',
-            'data' => $user->load(['skills', 'portfolios', 'certificates']),
+            'data' => $user->load(['skills', 'portfolios', 'certificates', 'bookmarkedCompetitions']),
         ]);
     }
 
@@ -52,6 +52,31 @@ class ProfileController extends Controller
             'message' => 'Skill berhasil disimpan.',
             'data' => $skill,
         ], 201);
+    }
+
+    /**
+     * Replace the whole skill list of the current user.
+     */
+    public function syncSkills(Request $request)
+    {
+        $validated = $request->validate([
+            'skills' => 'present|array',
+            'skills.*.name' => 'required|string|max:100',
+            'skills.*.level' => 'required|in:Beginner,Intermediate,Advanced',
+        ]);
+
+        $user = $request->user();
+        $user->skills()->delete();
+
+        foreach (collect($validated['skills'])->unique('name') as $skill) {
+            $user->skills()->create($skill);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar skill berhasil diperbarui.',
+            'data' => $user->skills()->get(),
+        ]);
     }
 
     public function deleteSkill(Request $request, $id)
@@ -138,6 +163,29 @@ class ProfileController extends Controller
             'message' => 'Sertifikat berhasil ditambahkan.',
             'data' => $cert,
         ], 201);
+    }
+
+    public function updateCertificate(Request $request, $id)
+    {
+        $cert = UserCertificate::where('user_id', $request->user()->id)->find($id);
+        if (!$cert) {
+            return response()->json(['success' => false, 'message' => 'Sertifikat tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'issuer' => 'sometimes|required|string|max:255',
+            'issue_date' => 'nullable|date',
+            'credential_url' => 'nullable|string',
+        ]);
+
+        $cert->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sertifikat berhasil diperbarui.',
+            'data' => $cert,
+        ]);
     }
 
     public function deleteCertificate(Request $request, $id)

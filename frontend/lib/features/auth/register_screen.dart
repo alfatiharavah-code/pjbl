@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/api/api_exception.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/custom_text_field.dart';
 import '../../providers/app_providers.dart';
-import '../dashboard/user_dashboard_screen.dart';
+import '../dashboard/main_navigation_screen.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -41,25 +42,44 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
-  // Pre-check NPM against TRPL database
-  void _checkNpm(String npm) {
-    final db = ref.read(appDatabaseProvider);
-    final student = db.allStudents.cast<dynamic>().firstWhere(
-      (s) => s.npm == npm.trim(),
-      orElse: () => null,
-    );
+  // Pre-check NPM against the official TRPL master database (Laravel API).
+  String? _lastCheckedNpm;
+  bool _isCheckingNpm = false;
 
-    setState(() {
-      if (student != null) {
+  Future<void> _checkNpm(String npm) async {
+    final trimmed = npm.trim();
+    if (trimmed.length < 8 || trimmed == _lastCheckedNpm) return;
+
+    _lastCheckedNpm = trimmed;
+    setState(() => _isCheckingNpm = true);
+
+    try {
+      final student = await ref.read(authServiceProvider).verifyNpm(trimmed);
+      if (!mounted) return;
+
+      if (!_angkatanList.contains(student.angkatan) && student.angkatan.isNotEmpty) {
+        _angkatanList.add(student.angkatan);
+      }
+      if (!_kelasList.contains(student.kelas) && student.kelas.isNotEmpty) {
+        _kelasList.add(student.kelas);
+      }
+
+      setState(() {
         _verifiedStudentName = student.nama;
         _namaController.text = student.nama;
         _selectedAngkatan = student.angkatan;
         _selectedKelas = student.kelas;
         _errorMessage = null;
-      } else {
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
         _verifiedStudentName = null;
-      }
-    });
+        if (trimmed.length >= 10) _errorMessage = e.message;
+      });
+    } finally {
+      if (mounted) setState(() => _isCheckingNpm = false);
+    }
   }
 
   Future<void> _handleRegister() async {
@@ -76,8 +96,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     try {
-      final db = ref.read(appDatabaseProvider);
-      await db.register(
+      await ref.read(authServiceProvider).register(
         npm: _npmController.text.trim(),
         nama: _namaController.text.trim(),
         email: _emailController.text.trim(),
@@ -90,14 +109,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Registrasi & Verifikasi Mahasiswa TRPL Berhasil!'),
+          content: Text('Akun berhasil dibuat dan terverifikasi sebagai mahasiswa TRPL'),
           backgroundColor: AppColors.success,
         ),
       );
 
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const UserDashboardScreen()),
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
         (route) => false,
       );
     } catch (e) {
@@ -114,7 +133,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text('Registrasi Mahasiswa TRPL'),
+        title: const Text('Daftar akun'),
         backgroundColor: AppColors.surface,
       ),
       body: SafeArea(
@@ -131,7 +150,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.primarySurface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                   ),
                   child: const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,7 +179,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.dangerLight,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.danger.withOpacity(0.3)),
+                      border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
@@ -199,6 +218,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   },
                 ),
 
+                if (_isCheckingNpm) ...[
+                  const SizedBox(height: 6),
+                  const Row(
+                    children: [
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Memeriksa NPM ke database TRPL...',
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ],
+
                 if (_verifiedStudentName != null) ...[
                   const SizedBox(height: 6),
                   Row(
@@ -211,7 +248,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.success,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -335,7 +372,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.divider),
                   ),
@@ -344,7 +381,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     children: [
                       const Text(
                         'Petunjuk Pengujian Verifikasi TRPL:',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                       ),
                       const SizedBox(height: 4),
                       const Text(
@@ -361,7 +398,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           _confirmPasswordController.text = 'password123';
                         },
                         style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-                        child: const Text('Gunakan Sample NPM TRPL (Dimas)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        child: const Text('Gunakan Sample NPM TRPL (Dimas)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),

@@ -35,8 +35,6 @@ Route::get('/competitions', [CompetitionController::class, 'index']);
 Route::get('/competitions/{id}', [CompetitionController::class, 'show']);
 Route::get('/teams', [TeamController::class, 'index']);
 Route::get('/teams/{id}', [TeamController::class, 'show']);
-Route::get('/students', [StudentController::class, 'index']);
-Route::get('/students/{id}', [StudentController::class, 'show']);
 
 // ==========================================
 // 2. AUTHENTICATED ROUTES (Sanctum Protected)
@@ -46,10 +44,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
+    // Student directory (only visible to signed-in students)
+    Route::get('/students', [StudentController::class, 'index']);
+    Route::get('/students/{id}', [StudentController::class, 'show']);
+
     // Competitions Bookmark & Management
-    Route::post('/competitions', [CompetitionController::class, 'store']);
-    Route::put('/competitions/{id}', [CompetitionController::class, 'update']);
-    Route::delete('/competitions/{id}', [CompetitionController::class, 'destroy']);
+    Route::middleware('admin')->group(function () {
+        Route::post('/competitions', [CompetitionController::class, 'store']);
+        Route::put('/competitions/{id}', [CompetitionController::class, 'update']);
+        Route::delete('/competitions/{id}', [CompetitionController::class, 'destroy']);
+    });
     Route::post('/competitions/{id}/bookmark', [CompetitionController::class, 'toggleBookmark']);
     Route::get('/user/bookmarks', [CompetitionController::class, 'bookmarks']);
 
@@ -59,10 +63,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/teams/{id}', [TeamController::class, 'update']);
     Route::delete('/teams/{id}', [TeamController::class, 'destroy']);
     Route::post('/teams/{id}/leave', [TeamController::class, 'leave']);
+    Route::delete('/teams/{id}/members/{userId}', [TeamController::class, 'removeMember']);
 
     // Recruitment: Join Requests & Invitations
     Route::post('/teams/{id}/join-requests', [RecruitmentController::class, 'requestToJoin']);
     Route::get('/teams/{id}/join-requests', [RecruitmentController::class, 'getTeamRequests']);
+    Route::get('/my/team-requests', [RecruitmentController::class, 'myTeamRequests']);
     Route::post('/join-requests/{id}/respond', [RecruitmentController::class, 'respondToRequest']);
 
     Route::post('/teams/{id}/invitations', [RecruitmentController::class, 'inviteStudent']);
@@ -76,6 +82,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Profile & Portfolios Management
     Route::put('/profile', [ProfileController::class, 'updateProfile']);
     Route::post('/profile/skills', [ProfileController::class, 'addSkill']);
+    Route::put('/profile/skills', [ProfileController::class, 'syncSkills']);
     Route::delete('/profile/skills/{id}', [ProfileController::class, 'deleteSkill']);
 
     Route::post('/profile/portfolios', [ProfileController::class, 'addPortfolio']);
@@ -83,6 +90,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/profile/portfolios/{id}', [ProfileController::class, 'deletePortfolio']);
 
     Route::post('/profile/certificates', [ProfileController::class, 'addCertificate']);
+    Route::put('/profile/certificates/{id}', [ProfileController::class, 'updateCertificate']);
     Route::delete('/profile/certificates/{id}', [ProfileController::class, 'deleteCertificate']);
 
     // Notifications
@@ -91,7 +99,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
 
     // Admin Features
-    Route::prefix('admin')->group(function () {
+    Route::prefix('admin')->middleware('admin')->group(function () {
         Route::get('/dashboard', [AdminController::class, 'dashboard']);
         Route::get('/students', [AdminController::class, 'students']);
         Route::post('/students', [AdminController::class, 'storeStudent']);

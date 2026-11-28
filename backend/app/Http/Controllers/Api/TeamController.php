@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\Team;
 use App\Models\TeamMember;
 use Illuminate\Http\Request;
@@ -48,7 +49,7 @@ class TeamController extends Controller
 
     public function show($id)
     {
-        $team = Team::with(['leader', 'competition', 'members.user.skills', 'requests.user', 'invitations.user'])->find($id);
+        $team = Team::with(['leader', 'competition', 'members.user.skills'])->find($id);
 
         if (!$team) {
             return response()->json([
@@ -87,6 +88,7 @@ class TeamController extends Controller
             'name' => 'required|string|max:255',
             'competition_id' => 'nullable|exists:competitions,id',
             'competition_name' => 'nullable|string',
+            'category' => 'nullable|string|max:100',
             'description' => 'nullable|string',
             'target_goal' => 'nullable|string',
             'project_concept' => 'nullable|string',
@@ -139,6 +141,7 @@ class TeamController extends Controller
             'name' => 'sometimes|required|string|max:255',
             'competition_id' => 'nullable|exists:competitions,id',
             'competition_name' => 'nullable|string',
+            'category' => 'nullable|string|max:100',
             'description' => 'nullable|string',
             'target_goal' => 'nullable|string',
             'project_concept' => 'nullable|string',
@@ -203,10 +206,51 @@ class TeamController extends Controller
         }
 
         TeamMember::where('team_id', $team->id)->where('user_id', $userId)->delete();
+        $team->refreshRecruitmentStatus();
 
         return response()->json([
             'success' => true,
             'message' => 'Anda telah berhasil keluar dari tim.',
+        ]);
+    }
+
+    /**
+     * Leader removes a member from the team.
+     */
+    public function removeMember(Request $request, $id, $userId)
+    {
+        $team = Team::find($id);
+        if (!$team) {
+            return response()->json(['success' => false, 'message' => 'Tim tidak ditemukan.'], 404);
+        }
+
+        if ($team->leader_id !== $request->user()->id && !$request->user()->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Hanya ketua tim yang dapat mengeluarkan anggota.'], 403);
+        }
+
+        if ((int) $userId === $team->leader_id) {
+            return response()->json(['success' => false, 'message' => 'Ketua tim tidak dapat dikeluarkan.'], 400);
+        }
+
+        $deleted = TeamMember::where('team_id', $team->id)->where('user_id', $userId)->delete();
+        if (!$deleted) {
+            return response()->json(['success' => false, 'message' => 'Mahasiswa tersebut bukan anggota tim.'], 404);
+        }
+
+        $team->refreshRecruitmentStatus();
+
+        Notification::create([
+            'user_id' => $userId,
+            'title' => 'Status Keanggotaan Tim',
+            'body' => "Anda telah dikeluarkan dari tim {$team->name}.",
+            'type' => 'team_updated',
+            'data' => ['team_id' => $team->id],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Anggota berhasil dikeluarkan dari tim.',
+            'data' => $team->fresh()->load(['leader', 'competition', 'members.user.skills']),
         ]);
     }
 }

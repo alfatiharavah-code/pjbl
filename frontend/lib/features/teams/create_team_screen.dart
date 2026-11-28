@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/custom_button.dart';
@@ -46,7 +45,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
       _deskripsiController.text = t.deskripsi;
       _tujuanTimController.text = t.tujuanTim;
       _ideKonsepController.text = t.ideKonsep;
-      _selectedCompetitionId = t.competitionId;
+      _selectedCompetitionId = t.competitionId.isEmpty ? null : t.competitionId;
       _namaLomba = t.namaLomba;
       _selectedCategory = t.kategori;
       _maxMembers = t.maxMembers;
@@ -106,19 +105,18 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
       return;
     }
 
-    final user = ref.read(appDatabaseProvider).currentUser;
+    final user = ref.read(currentUserProvider);
     if (user == null) return;
 
     setState(() => _isLoading = true);
 
     try {
-      final db = ref.read(appDatabaseProvider);
       final isEdit = widget.teamToEdit != null;
 
       final team = TeamModel(
-        teamId: isEdit ? widget.teamToEdit!.teamId : 'team_${const Uuid().v4().substring(0, 8)}',
+        teamId: isEdit ? widget.teamToEdit!.teamId : '',
         namaTim: _namaTimController.text.trim(),
-        competitionId: _selectedCompetitionId ?? 'comp_custom',
+        competitionId: _selectedCompetitionId ?? '',
         namaLomba: _namaLomba.trim(),
         ownerId: isEdit ? widget.teamToEdit!.ownerId : user.uid,
         ownerName: isEdit ? widget.teamToEdit!.ownerName : user.nama,
@@ -136,11 +134,9 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
         createdAt: isEdit ? widget.teamToEdit!.createdAt : DateTime.now(),
       );
 
-      if (isEdit) {
-        await db.updateTeam(team);
-      } else {
-        await db.createTeam(team);
-      }
+      final service = ref.read(teamServiceProvider);
+      final saved = isEdit ? await service.update(team) : await service.create(team);
+      refreshTeamData(ref);
 
       if (!mounted) return;
 
@@ -153,11 +149,12 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => TeamDetailScreen(team: team)),
+        MaterialPageRoute(builder: (_) => TeamDetailScreen(team: saved)),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Terjadi kesalahan: $e')),
+        SnackBar(content: Text(e.toString())),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -166,13 +163,13 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final comps = ref.watch(appDatabaseProvider).allCompetitions;
+    final comps = ref.watch(allCompetitionsProvider).value ?? const <CompetitionModel>[];
     final isEdit = widget.teamToEdit != null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(isEdit ? 'Edit Informasi Tim' : 'Buat Tim Lomba Baru'),
+        title: Text(isEdit ? 'Edit tim' : 'Buat tim'),
         backgroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
@@ -194,8 +191,8 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               const Text('Lomba yang Ingin Diikuti', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
-                value: _selectedCompetitionId,
-                hint: const Text('Pilih dari daftar lomba resmi...'),
+                value: comps.any((c) => c.competitionId == _selectedCompetitionId) ? _selectedCompetitionId : null,
+                hint: Text(_namaLomba.isNotEmpty ? _namaLomba : 'Pilih dari daftar lomba resmi...'),
                 decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
                 items: comps.map((c) => DropdownMenuItem(
                   value: c.competitionId,
@@ -229,7 +226,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               CustomTextField(
                 controller: _deskripsiController,
                 label: 'Deskripsi Tim & Rekrutmen',
-                hint: 'Jelaskan tim Anda, siapa yang dicari, dan komitmen waktu...',
+                hint: 'Jelaskan tim Anda, siapa yang dicari, dan komitmen waktu',
                 maxLines: 3,
                 validator: (val) => val == null || val.trim().isEmpty ? 'Deskripsi tim wajib diisi' : null,
               ),
@@ -245,7 +242,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               CustomTextField(
                 controller: _ideKonsepController,
                 label: 'Ide / Konsep Proyek Lomba',
-                hint: 'Rangkuman singkat ide produk atau tema inovasi yang akan diajukan...',
+                hint: 'Rangkuman singkat ide produk atau tema inovasi yang akan diajukan',
                 maxLines: 3,
               ),
               const SizedBox(height: 16),
@@ -273,7 +270,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               const SizedBox(height: 20),
 
               // ROLES NEEDED
-              const Text('Role Anggota yang Dibutuhkan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              const Text('Role Anggota yang Dibutuhkan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
               const SizedBox(height: 6),
               const Text('Pilih role spesifik yang dibutuhkan tim Anda:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
               const SizedBox(height: 10),
@@ -289,7 +286,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                     labelStyle: TextStyle(
                       fontSize: 11,
                       color: isSelected ? Colors.white : AppColors.textPrimary,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                     ),
                     onSelected: (_) => _toggleRole(role),
                   );
@@ -298,7 +295,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               const SizedBox(height: 20),
 
               // SKILLS NEEDED
-              const Text('Skill yang Dibutuhkan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              const Text('Skill yang Dibutuhkan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
               const SizedBox(height: 6),
               const Text('Pilih skill teknis untuk memudahkan rekomendasi mahasiswa:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
               const SizedBox(height: 10),

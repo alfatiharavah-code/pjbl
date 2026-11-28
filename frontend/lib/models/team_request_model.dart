@@ -1,3 +1,5 @@
+import 'user_model.dart';
+
 class TeamRequestModel {
   final String requestId;
   final String teamId;
@@ -13,6 +15,7 @@ class TeamRequestModel {
   final String status; // pending, accepted, rejected
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final UserModel? applicant;
 
   TeamRequestModel({
     required this.requestId,
@@ -29,83 +32,33 @@ class TeamRequestModel {
     this.status = 'pending',
     required this.createdAt,
     this.updatedAt,
+    this.applicant,
   });
 
   bool get isPending => status == 'pending';
   bool get isAccepted => status == 'accepted';
   bool get isRejected => status == 'rejected';
 
-  TeamRequestModel copyWith({
-    String? requestId,
-    String? teamId,
-    String? teamName,
-    String? userId,
-    String? userName,
-    String? userAvatar,
-    String? userNpm,
-    String? userAngkatan,
-    String? userRole,
-    String? ownerId,
-    String? message,
-    String? status,
-    DateTime? createdAt,
-    DateTime? updatedAt,
-  }) {
-    return TeamRequestModel(
-      requestId: requestId ?? this.requestId,
-      teamId: teamId ?? this.teamId,
-      teamName: teamName ?? this.teamName,
-      userId: userId ?? this.userId,
-      userName: userName ?? this.userName,
-      userAvatar: userAvatar ?? this.userAvatar,
-      userNpm: userNpm ?? this.userNpm,
-      userAngkatan: userAngkatan ?? this.userAngkatan,
-      userRole: userRole ?? this.userRole,
-      ownerId: ownerId ?? this.ownerId,
-      message: message ?? this.message,
-      status: status ?? this.status,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-    );
-  }
+  factory TeamRequestModel.fromApiJson(Map<String, dynamic> json) {
+    final user = json['user'] is Map ? UserModel.fromApiJson(Map<String, dynamic>.from(json['user'])) : null;
+    final team = json['team'] is Map ? Map<String, dynamic>.from(json['team']) : const <String, dynamic>{};
 
-  Map<String, dynamic> toMap() => {
-    'requestId': requestId,
-    'teamId': teamId,
-    'teamName': teamName,
-    'userId': userId,
-    'userName': userName,
-    'userAvatar': userAvatar,
-    'userNpm': userNpm,
-    'userAngkatan': userAngkatan,
-    'userRole': userRole,
-    'ownerId': ownerId,
-    'message': message,
-    'status': status,
-    'createdAt': createdAt.toIso8601String(),
-    'updatedAt': updatedAt?.toIso8601String(),
-  };
-
-  factory TeamRequestModel.fromMap(Map<String, dynamic> map) {
     return TeamRequestModel(
-      requestId: map['requestId'] ?? '',
-      teamId: map['teamId'] ?? '',
-      teamName: map['teamName'] ?? '',
-      userId: map['userId'] ?? '',
-      userName: map['userName'] ?? '',
-      userAvatar: map['userAvatar'],
-      userNpm: map['userNpm'] ?? '',
-      userAngkatan: map['userAngkatan'] ?? '',
-      userRole: map['userRole'] ?? '',
-      ownerId: map['ownerId'] ?? '',
-      message: map['message'] ?? '',
-      status: map['status'] ?? 'pending',
-      createdAt: map['createdAt'] != null
-          ? DateTime.tryParse(map['createdAt']) ?? DateTime.now()
-          : DateTime.now(),
-      updatedAt: map['updatedAt'] != null
-          ? DateTime.tryParse(map['updatedAt'])
-          : null,
+      requestId: json['id']?.toString() ?? '',
+      teamId: json['team_id']?.toString() ?? '',
+      teamName: team['name']?.toString() ?? '',
+      userId: json['user_id']?.toString() ?? '',
+      userName: user?.nama ?? '',
+      userAvatar: user?.fotoProfil,
+      userNpm: user?.npm ?? '',
+      userAngkatan: user?.angkatan ?? '',
+      userRole: json['role_applied']?.toString() ?? '',
+      ownerId: team['leader_id']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'pending',
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+      applicant: user,
     );
   }
 }

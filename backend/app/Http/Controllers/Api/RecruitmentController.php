@@ -30,6 +30,10 @@ class RecruitmentController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda sudah bergabung dalam tim ini.'], 400);
         }
 
+        if (!$team->isAcceptingMembers()) {
+            return response()->json(['success' => false, 'message' => 'Tim ini sudah tidak menerima anggota baru.'], 400);
+        }
+
         // Check if already requested
         $existing = TeamRequest::where('team_id', $team->id)
             ->where('user_id', $user->id)
@@ -98,6 +102,22 @@ class RecruitmentController extends Controller
     }
 
     /**
+     * All join requests addressed to teams led by the current user.
+     */
+    public function myTeamRequests(Request $request)
+    {
+        $requests = TeamRequest::whereHas('team', fn ($q) => $q->where('leader_id', $request->user()->id))
+            ->with(['user.skills', 'team'])
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $requests,
+        ]);
+    }
+
+    /**
      * Leader responds to a join request (accept or reject).
      */
     public function respondToRequest(Request $request, $requestId)
@@ -116,6 +136,10 @@ class RecruitmentController extends Controller
             'action' => 'required|in:accept,reject',
         ]);
 
+        if ($teamRequest->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Pengajuan ini sudah diproses sebelumnya.'], 400);
+        }
+
         if ($request->action === 'accept') {
             // Check quota
             if ($team->members()->count() >= $team->max_members) {
@@ -132,10 +156,7 @@ class RecruitmentController extends Controller
                 'joined_at' => now(),
             ]);
 
-            // If full, update team status
-            if ($team->members()->count() >= $team->max_members) {
-                $team->update(['status' => 'Tim lengkap']);
-            }
+            $team->refreshRecruitmentStatus();
 
             Notification::create([
                 'user_id' => $teamRequest->user_id,
@@ -267,6 +288,10 @@ class RecruitmentController extends Controller
 
         $team = $invitation->team;
 
+        if ($invitation->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Undangan ini sudah diproses sebelumnya.'], 400);
+        }
+
         if ($request->action === 'accept') {
             if ($team->members()->count() >= $team->max_members) {
                 return response()->json(['success' => false, 'message' => 'Mohon maaf, kuota tim tersebut sudah penuh.'], 400);
@@ -282,9 +307,7 @@ class RecruitmentController extends Controller
                 'joined_at' => now(),
             ]);
 
-            if ($team->members()->count() >= $team->max_members) {
-                $team->update(['status' => 'Tim lengkap']);
-            }
+            $team->refreshRecruitmentStatus();
 
             Notification::create([
                 'user_id' => $team->leader_id,

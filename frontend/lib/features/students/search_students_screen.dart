@@ -5,6 +5,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/widgets/app_avatar.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/status_badge.dart';
+import '../../models/user_model.dart';
 import '../../providers/app_providers.dart';
 import 'student_detail_screen.dart';
 import 'invite_student_dialog.dart';
@@ -33,9 +34,9 @@ class _SearchStudentsScreenState extends ConsumerState<SearchStudentsScreen> {
   @override
   Widget build(BuildContext context) {
     final usersAsync = ref.watch(allUsersProvider);
-    final currentUser = ref.watch(appDatabaseProvider).currentUser;
-    final allUsers = (usersAsync.value ?? ref.watch(appDatabaseProvider).allUsers)
-        .where((u) => !u.isAdmin && u.uid != currentUser?.uid)
+    final currentUser = ref.watch(currentUserProvider);
+    final allUsers = (usersAsync.value ?? const <UserModel>[])
+        .where((u) => u.uid != currentUser?.uid)
         .toList();
 
     final filteredStudents = allUsers.where((student) {
@@ -60,7 +61,7 @@ class _SearchStudentsScreenState extends ConsumerState<SearchStudentsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Cari Mahasiswa TRPL'),
+        title: const Text('Cari mahasiswa'),
         backgroundColor: Colors.white,
       ),
       body: Column(
@@ -75,7 +76,7 @@ class _SearchStudentsScreenState extends ConsumerState<SearchStudentsScreen> {
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val),
                   decoration: InputDecoration(
-                    hintText: 'Cari skill (misal: Flutter, AI, UI/UX) atau nama...',
+                    hintText: 'Cari skill (misal: Flutter, AI, UI/UX) atau nama',
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -98,7 +99,7 @@ class _SearchStudentsScreenState extends ConsumerState<SearchStudentsScreen> {
                       DropdownButton<String>(
                         value: _selectedSkill,
                         underline: const SizedBox(),
-                        style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600),
                         items: ['Semua', ...AppConstants.availableSkills.take(15)].map((s) => DropdownMenuItem(value: s, child: Text('Skill: $s'))).toList(),
                         onChanged: (val) => setState(() => _selectedSkill = val!),
                       ),
@@ -107,7 +108,7 @@ class _SearchStudentsScreenState extends ConsumerState<SearchStudentsScreen> {
                       DropdownButton<String>(
                         value: _selectedLevel,
                         underline: const SizedBox(),
-                        style: const TextStyle(fontSize: 12, color: AppColors.secondary, fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: 12, color: AppColors.secondary, fontWeight: FontWeight.w600),
                         items: ['Semua', ...AppConstants.skillLevels].map((l) => DropdownMenuItem(value: l, child: Text('Level: $l'))).toList(),
                         onChanged: (val) => setState(() => _selectedLevel = val!),
                       ),
@@ -116,7 +117,7 @@ class _SearchStudentsScreenState extends ConsumerState<SearchStudentsScreen> {
                       DropdownButton<String>(
                         value: _selectedAngkatan,
                         underline: const SizedBox(),
-                        style: const TextStyle(fontSize: 12, color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: 12, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                         items: ['Semua', '2021', '2022', '2023', '2024'].map((a) => DropdownMenuItem(value: a, child: Text('Angkatan $a'))).toList(),
                         onChanged: (val) => setState(() => _selectedAngkatan = val!),
                       ),
@@ -158,18 +159,18 @@ class _SearchStudentsScreenState extends ConsumerState<SearchStudentsScreen> {
                                       children: [
                                         Text(
                                           student.nama,
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          'NPM ${student.npm} • TRPL ${student.angkatan} (${student.kelas})',
+                                          'NPM ${student.npm} · TRPL ${student.angkatan} (${student.kelas})',
                                           style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                                         ),
                                       ],
                                     ),
                                   ),
                                   if (student.isLookingForTeam)
-                                    const StatusBadge(status: 'Cari Tim', fontSize: 10),
+                                    const StatusBadge(status: 'Cari Tim', fontSize: 11),
                                 ],
                               ),
                               const SizedBox(height: 12),
@@ -198,9 +199,9 @@ class _SearchStudentsScreenState extends ConsumerState<SearchStudentsScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(s.name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                                        Text(s.name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
                                         const SizedBox(width: 4),
-                                        Text('(${s.level})', style: const TextStyle(fontSize: 9, color: AppColors.textSecondary)),
+                                        Text('(${s.level})', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                                       ],
                                     ),
                                   );

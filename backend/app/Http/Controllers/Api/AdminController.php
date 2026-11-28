@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Announcement;
 use App\Models\Competition;
 use App\Models\Notification;
 use App\Models\Student;
@@ -168,15 +169,14 @@ class AdminController extends Controller
             'body' => 'required|string',
         ]);
 
-        $users = User::all();
-        foreach ($users as $user) {
-            Notification::create([
-                'user_id' => $user->id,
-                'title' => '📢 ' . $validated['title'],
-                'body' => $validated['body'],
-                'type' => 'broadcast',
-            ]);
-        }
+        $count = Notification::sendToAllStudents($validated['title'], $validated['body'], 'broadcast');
+
+        Announcement::create([
+            'title' => $validated['title'],
+            'body' => $validated['body'],
+            'recipients_count' => $count,
+            'created_by' => $request->user()->id,
+        ]);
 
         return response()->json([
             'success' => true,

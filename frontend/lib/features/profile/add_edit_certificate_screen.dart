@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/custom_text_field.dart';
@@ -58,34 +57,33 @@ class _AddEditCertificateScreenState extends ConsumerState<AddEditCertificateScr
   Future<void> _saveCertificate() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final user = ref.read(appDatabaseProvider).currentUser;
+    final user = ref.read(currentUserProvider);
     if (user == null) return;
 
     setState(() => _isLoading = true);
 
     final newCert = CertificateItem(
-      id: widget.certificate?.id ?? 'cert_${const Uuid().v4().substring(0, 8)}',
+      id: widget.certificate?.id ?? '',
       title: _titleController.text.trim(),
       issuer: _issuerController.text.trim(),
       issueDate: _issueDate,
       credentialUrl: _credentialUrlController.text.trim().isEmpty ? null : _credentialUrlController.text.trim(),
     );
 
-    final updatedCerts = List<CertificateItem>.from(user.certificates);
-    if (widget.certificate != null) {
-      final idx = updatedCerts.indexWhere((c) => c.id == widget.certificate!.id);
-      if (idx != -1) updatedCerts[idx] = newCert;
-    } else {
-      updatedCerts.insert(0, newCert);
+    try {
+      await ref.read(profileServiceProvider).saveCertificate(newCert);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
     }
-
-    await ref.read(appDatabaseProvider).updateUserProfile(user.copyWith(certificates: updatedCerts));
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Sertifikat berhasil ditambahkan!'), backgroundColor: AppColors.success),
+      const SnackBar(content: Text('Sertifikat berhasil ditambahkan'), backgroundColor: AppColors.success),
     );
     Navigator.pop(context);
   }
@@ -95,7 +93,7 @@ class _AddEditCertificateScreenState extends ConsumerState<AddEditCertificateScr
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text('Tambah Sertifikat Keahlian'),
+        title: const Text('Sertifikat'),
         backgroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
@@ -145,7 +143,7 @@ class _AddEditCertificateScreenState extends ConsumerState<AddEditCertificateScr
               CustomTextField(
                 controller: _credentialUrlController,
                 label: 'Tautan Kredensial / Verifikasi Sertifikat',
-                hint: 'https://...',
+                hint: 'https://',
                 prefixIcon: Icons.verified_outlined,
               ),
               const SizedBox(height: 28),

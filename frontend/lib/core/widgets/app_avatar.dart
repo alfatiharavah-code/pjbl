@@ -16,32 +16,32 @@ class AppAvatar extends StatelessWidget {
   });
 
   String get _initials {
-    final parts = name.trim().split(' ');
-    if (parts.isEmpty) return 'U';
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts[0].substring(0, 1).toUpperCase();
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
   @override
   Widget build(BuildContext context) {
+    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+
     return Stack(
       children: [
         CircleAvatar(
           radius: radius,
-          backgroundColor: AppColors.primaryLight.withOpacity(0.2),
-          backgroundImage: imageUrl != null && imageUrl!.isNotEmpty
-              ? NetworkImage(imageUrl!)
-              : null,
-          child: imageUrl == null || imageUrl!.isEmpty
-              ? Text(
+          backgroundColor: AppColors.raised,
+          backgroundImage: hasImage ? NetworkImage(imageUrl!) : null,
+          child: hasImage
+              ? null
+              : Text(
                   _initials,
                   style: TextStyle(
-                    fontSize: radius * 0.8,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    fontSize: radius * 0.72,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
                   ),
-                )
-              : null,
+                ),
         ),
         if (isOnline)
           Positioned(

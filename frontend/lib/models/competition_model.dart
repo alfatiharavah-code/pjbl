@@ -134,4 +134,49 @@ class CompetitionModel {
       isFeatured: map['isFeatured'] ?? false,
     );
   }
+
+  /// Maps a competition object returned by the Laravel API.
+  factory CompetitionModel.fromApiJson(Map<String, dynamic> json) {
+    DateTime? parse(dynamic value) => value == null ? null : DateTime.tryParse(value.toString());
+
+    return CompetitionModel(
+      competitionId: json['id']?.toString() ?? '',
+      nama: json['title']?.toString() ?? '',
+      penyelenggara: json['organizer']?.toString() ?? '',
+      deskripsi: json['description']?.toString() ?? '',
+      kategori: json['category']?.toString() ?? '',
+      tingkat: json['level']?.toString() ?? 'Nasional',
+      tanggalMulai: parse(json['start_date']) ?? DateTime.now(),
+      deadline: parse(json['deadline']) ?? DateTime.now().add(const Duration(days: 30)),
+      tanggalPelaksanaan: parse(json['event_date']) ?? DateTime.now().add(const Duration(days: 45)),
+      hadiah: json['prize']?.toString() ?? '',
+      persyaratan: json['requirements']?.toString() ?? '',
+      linkPendaftaran: json['registration_url']?.toString() ?? '',
+      posterUrl: json['poster_url']?.toString(),
+      status: json['status']?.toString() ?? 'Pendaftaran dibuka',
+      createdBy: json['created_by']?.toString() ?? '',
+      createdAt: parse(json['created_at']) ?? DateTime.now(),
+    );
+  }
+
+  /// Payload accepted by the Laravel competition endpoints.
+  Map<String, dynamic> toApiPayload() {
+    String dateOnly(DateTime date) => date.toIso8601String().split('T').first;
+
+    return {
+      'title': nama,
+      'organizer': penyelenggara,
+      'description': deskripsi,
+      'category': kategori,
+      'level': tingkat,
+      'start_date': dateOnly(tanggalMulai),
+      'deadline': dateOnly(deadline),
+      'event_date': dateOnly(tanggalPelaksanaan),
+      'prize': hadiah,
+      'requirements': persyaratan,
+      'registration_url': linkPendaftaran,
+      'poster_url': posterUrl,
+      'status': status,
+    };
+  }
 }

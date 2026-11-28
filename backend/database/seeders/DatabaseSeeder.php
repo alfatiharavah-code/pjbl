@@ -174,6 +174,7 @@ class DatabaseSeeder extends Seeder
                 'leader_id' => $budi->id,
                 'competition_id' => $comp1->id,
                 'competition_name' => $comp1->title,
+                'category' => 'Software Development',
                 'description' => 'Fokus mengembangkan sistem AI & Mobile untuk deteksi otomatis hama tanaman padi.',
                 'target_goal' => 'Target Juara 1 Gemastik Software Development 2026',
                 'project_concept' => 'Platform agrikultur cerdas terintegrasi sensor IoT dan Computer Vision di Edge Device.',
@@ -192,6 +193,41 @@ class DatabaseSeeder extends Seeder
             'role' => 'Ketua Tim / Mobile Developer',
             'joined_at' => now(),
         ]);
+
+        $team2 = Team::updateOrCreate(
+            ['name' => 'Aurora Studio'],
+            [
+                'leader_id' => $siti->id,
+                'competition_id' => $comp2->id,
+                'competition_name' => $comp2->title,
+                'category' => 'UI/UX Design',
+                'description' => 'Tim perancangan pengalaman pengguna untuk studi kasus ketahanan pangan dan logistik petani.',
+                'target_goal' => 'Masuk final KMIPN VII',
+                'project_concept' => 'Platform supply-chain mikro yang menghubungkan warung makan dengan petani lokal.',
+                'max_members' => 3,
+                'roles_needed' => ['Business/Presenter', 'IoT Developer'],
+                'skills_needed' => ['Business Analyst', 'Figma', 'IoT'],
+                'registration_deadline' => now()->addDays(20),
+                'status' => 'Mencari anggota',
+            ]
+        );
+
+        TeamMember::firstOrCreate([
+            'team_id' => $team2->id,
+            'user_id' => $siti->id,
+        ], [
+            'role' => 'Ketua Tim / UI/UX Designer',
+            'joined_at' => now(),
+        ]);
+
+        TeamMember::firstOrCreate([
+            'team_id' => $team->id,
+            'user_id' => $fajar->id,
+        ], [
+            'role' => 'Backend Developer',
+            'joined_at' => now(),
+        ]);
+        $team->refreshRecruitmentStatus();
 
         // 6. Seed Notification
         Notification::firstOrCreate([

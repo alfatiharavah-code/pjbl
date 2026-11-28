@@ -67,7 +67,7 @@ class CustomTextField extends StatelessWidget {
                 : null,
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: enabled ? AppColors.surface : const Color(0xFFF1F5F9),
+            fillColor: enabled ? AppColors.surface : AppColors.raised,
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16,
               vertical: maxLines > 1 ? 14 : 14,

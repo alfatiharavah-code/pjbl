@@ -16,8 +16,7 @@ class UserDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userAsync = ref.watch(currentUserProvider);
-    final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
+    final user = ref.watch(currentUserProvider);
     final unreadNotifs = ref.watch(unreadNotificationsCountProvider);
 
     return Scaffold(
@@ -47,14 +46,14 @@ class UserDashboardScreen extends ConsumerWidget {
               showDialog(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Konfirmasi Keluar'),
+                  title: const Text('Keluar dari akun?'),
                   content: const Text('Apakah Anda yakin ingin keluar dari akun mahasiswa?'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
                     TextButton(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        ref.read(appDatabaseProvider).logout();
+                        ref.read(authServiceProvider).logout();
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -111,14 +110,14 @@ class UserDashboardScreen extends ConsumerWidget {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'NPM: ${user?.npm ?? '-'} • ${user?.kelas ?? 'TRPL'} (${user?.angkatan ?? '-'})',
+                            'NPM: ${user?.npm ?? '-'} · ${user?.kelas ?? 'TRPL'} (${user?.angkatan ?? '-'})',
                             style: const TextStyle(color: Colors.white, fontSize: 11),
                           ),
                         ],
@@ -138,15 +137,15 @@ class UserDashboardScreen extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.verified, color: Colors.amber, size: 16),
+                          const Icon(Icons.verified, color: AppColors.warning, size: 16),
                           const SizedBox(width: 6),
                           Text(
                             user?.isVerified == true ? 'Mahasiswa TRPL Terverifikasi' : 'Menunggu Verifikasi',
-                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
-                      const StatusBadge(status: 'TRPL Active', fontSize: 10),
+                      const StatusBadge(status: 'TRPL Active', fontSize: 11),
                     ],
                   ),
                 ),
@@ -170,14 +169,14 @@ class UserDashboardScreen extends ConsumerWidget {
               );
             },
             icon: const Icon(Icons.dashboard_customize_outlined),
-            label: const Text('Buka Beranda Utama Skull Link', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: const Text('Buka Beranda Utama Skull Link', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           const SizedBox(height: 24),
 
           // 2. Menu Utama Mahasiswa (Pencarian Tim, Informasi Lomba, Portofolio, Notifikasi)
           const Text(
             'Menu Navigasi Mahasiswa',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
           ),
           const SizedBox(height: 12),
 
@@ -205,7 +204,7 @@ class UserDashboardScreen extends ConsumerWidget {
             title: 'Menu Informasi Lomba',
             subtitle: 'Lihat daftar kompetisi nasional & internasional yang terkurasi oleh prodi',
             badgeText: 'Update Prodi',
-            color: Colors.amber.shade800,
+            color: AppColors.warning,
             onTap: () {
               Navigator.push(
                 context,
@@ -292,7 +291,7 @@ class UserDashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             title,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                           ),
                         ),
                         Container(
@@ -303,7 +302,7 @@ class UserDashboardScreen extends ConsumerWidget {
                           ),
                           child: Text(
                             badgeText,
-                            style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],

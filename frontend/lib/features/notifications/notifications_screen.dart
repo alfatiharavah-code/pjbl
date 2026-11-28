@@ -46,55 +46,58 @@ class NotificationsScreen extends ConsumerWidget {
       case AppConstants.notifTeamInvite:
       case AppConstants.notifJoinRequest:
         return AppColors.primary;
-      case AppConstants.notifNewCompetition:
-        return Colors.amber.shade700;
       default:
-        return AppColors.secondary;
+        return AppColors.textMuted;
     }
   }
 
-  void _handleNotificationClick(BuildContext context, WidgetRef ref, NotificationModel notif) {
-    ref.read(appDatabaseProvider).markNotificationAsRead(notif.notificationId);
-
-    final db = ref.read(appDatabaseProvider);
-
-    if (notif.relatedId != null) {
-      if (notif.type == AppConstants.notifNewCompetition || notif.type == AppConstants.notifCompDeadline) {
-        final comp = db.allCompetitions.cast<dynamic>().firstWhere(
-          (c) => c.competitionId == notif.relatedId,
-          orElse: () => null,
-        );
-        if (comp != null) {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => CompetitionDetailScreen(competition: comp)));
-          return;
-        }
-      }
-
-      final team = db.allTeams.cast<dynamic>().firstWhere(
-        (t) => t.teamId == notif.relatedId,
-        orElse: () => null,
-      );
-      if (team != null) {
-        if (notif.type == AppConstants.notifJoinRequest) {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => TeamRequestsScreen(team: team)));
-        } else {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => TeamDetailScreen(team: team)));
-        }
-        return;
-      }
+  Future<void> _handleNotificationClick(BuildContext context, WidgetRef ref, NotificationModel notif) async {
+    if (!notif.isRead) {
+      ref.read(notificationServiceProvider).markAsRead(notif.notificationId).then(
+            (_) => ref.invalidate(allNotificationsProvider),
+            onError: (_) {},
+          );
     }
+
+    final relatedId = notif.relatedId;
 
     if (notif.type == AppConstants.notifTeamInvite) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const TeamInvitationsScreen()));
+      return;
+    }
+
+    if (relatedId == null) return;
+
+    try {
+      if (notif.type == AppConstants.notifNewCompetition || notif.type == AppConstants.notifCompDeadline) {
+        final comp = await ref.read(competitionServiceProvider).fetchOne(relatedId);
+        if (!context.mounted) return;
+        Navigator.push(context, MaterialPageRoute(builder: (_) => CompetitionDetailScreen(competition: comp)));
+        return;
+      }
+
+      final team = await ref.read(teamServiceProvider).fetchOne(relatedId);
+      if (!context.mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => notif.type == AppConstants.notifJoinRequest
+              ? TeamRequestsScreen(team: team)
+              : TeamDetailScreen(team: team),
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Data terkait notifikasi ini sudah tidak tersedia.')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(appDatabaseProvider).currentUser;
     final notifsAsync = ref.watch(allNotificationsProvider);
-    final allNotifs = notifsAsync.value ?? ref.watch(appDatabaseProvider).allNotifications;
-    final userNotifs = allNotifs.where((n) => n.receiverId == user?.uid).toList();
+    final userNotifs = notifsAsync.value ?? const <NotificationModel>[];
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -104,22 +107,34 @@ class NotificationsScreen extends ConsumerWidget {
         actions: [
           if (userNotifs.any((n) => !n.isRead))
             TextButton(
-              onPressed: () {
-                if (user != null) {
-                  ref.read(appDatabaseProvider).markAllNotificationsAsRead(user.uid);
-                }
+              onPressed: () async {
+                await ref.read(notificationServiceProvider).markAllAsRead();
+                ref.invalidate(allNotificationsProvider);
               },
-              child: const Text('Tandai Semua Dibaca', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              child: const Text('Tandai Semua Dibaca', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ),
         ],
       ),
-      body: userNotifs.isEmpty
+      body: notifsAsync.isLoading && !notifsAsync.hasValue
+          ? const Center(child: CircularProgressIndicator())
+          : notifsAsync.hasError && !notifsAsync.hasValue
+          ? EmptyStateWidget(
+              icon: Icons.cloud_off_rounded,
+              title: 'Gagal Memuat Notifikasi',
+              message: notifsAsync.error.toString(),
+              buttonText: 'Coba Lagi',
+              onButtonPressed: () => ref.invalidate(allNotificationsProvider),
+            )
+          : userNotifs.isEmpty
           ? const EmptyStateWidget(
               icon: Icons.notifications_none_rounded,
               title: 'Belum Ada Notifikasi',
               message: 'Pemberitahuan terkait lomba, tim, undangan, dan pengumuman TRPL akan muncul di sini.',
             )
-          : ListView.builder(
+          : RefreshIndicator(
+              onRefresh: () => ref.refresh(allNotificationsProvider.future),
+              child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               itemCount: userNotifs.length,
               itemBuilder: (context, index) {
@@ -128,7 +143,7 @@ class NotificationsScreen extends ConsumerWidget {
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
-                  color: notif.isRead ? Colors.white : AppColors.primarySurface.withOpacity(0.5),
+                  color: notif.isRead ? Colors.white : AppColors.primarySurface.withValues(alpha: 0.5),
                   child: InkWell(
                     onTap: () => _handleNotificationClick(context, ref, notif),
                     borderRadius: BorderRadius.circular(16),
@@ -140,7 +155,7 @@ class NotificationsScreen extends ConsumerWidget {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: iconColor.withOpacity(0.12),
+                              color: iconColor.withValues(alpha: 0.12),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(_getIconForType(notif.type), color: iconColor, size: 20),
@@ -156,7 +171,7 @@ class NotificationsScreen extends ConsumerWidget {
                                       child: Text(
                                         notif.title,
                                         style: TextStyle(
-                                          fontWeight: notif.isRead ? FontWeight.w600 : FontWeight.bold,
+                                          fontWeight: notif.isRead ? FontWeight.w600 : FontWeight.w600,
                                           fontSize: 13,
                                           color: AppColors.textPrimary,
                                         ),
@@ -181,7 +196,7 @@ class NotificationsScreen extends ConsumerWidget {
                                 const SizedBox(height: 6),
                                 Text(
                                   AppFormatters.timeAgo(notif.createdAt),
-                                  style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                                 ),
                               ],
                             ),
@@ -192,6 +207,7 @@ class NotificationsScreen extends ConsumerWidget {
                   ),
                 );
               },
+            ),
             ),
     );
   }

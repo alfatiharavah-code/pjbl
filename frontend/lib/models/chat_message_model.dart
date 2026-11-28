@@ -1,10 +1,9 @@
 class ChatMessageModel {
   final String messageId;
-  final String chatId; // Usually equal to teamId
+  final String chatId; // equal to teamId
   final String senderId;
   final String senderName;
   final String? senderAvatar;
-  final String senderRole;
   final String message;
   final DateTime createdAt;
 
@@ -14,34 +13,21 @@ class ChatMessageModel {
     required this.senderId,
     required this.senderName,
     this.senderAvatar,
-    this.senderRole = '',
     required this.message,
     required this.createdAt,
   });
 
-  Map<String, dynamic> toMap() => {
-    'messageId': messageId,
-    'chatId': chatId,
-    'senderId': senderId,
-    'senderName': senderName,
-    'senderAvatar': senderAvatar,
-    'senderRole': senderRole,
-    'message': message,
-    'createdAt': createdAt.toIso8601String(),
-  };
+  factory ChatMessageModel.fromApiJson(Map<String, dynamic> json) {
+    final user = json['user'] is Map ? Map<String, dynamic>.from(json['user']) : const <String, dynamic>{};
 
-  factory ChatMessageModel.fromMap(Map<String, dynamic> map) {
     return ChatMessageModel(
-      messageId: map['messageId'] ?? '',
-      chatId: map['chatId'] ?? '',
-      senderId: map['senderId'] ?? '',
-      senderName: map['senderName'] ?? '',
-      senderAvatar: map['senderAvatar'],
-      senderRole: map['senderRole'] ?? '',
-      message: map['message'] ?? '',
-      createdAt: map['createdAt'] != null
-          ? DateTime.tryParse(map['createdAt']) ?? DateTime.now()
-          : DateTime.now(),
+      messageId: json['id']?.toString() ?? '',
+      chatId: json['team_id']?.toString() ?? '',
+      senderId: json['user_id']?.toString() ?? '',
+      senderName: user['name']?.toString() ?? 'Anggota',
+      senderAvatar: user['avatar_url']?.toString(),
+      message: json['message']?.toString() ?? '',
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
     );
   }
 }

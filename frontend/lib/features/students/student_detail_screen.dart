@@ -36,7 +36,7 @@ class StudentDetailScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(student.nama, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      Text(student.nama, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                       if (student.isVerified) ...[
                         const SizedBox(width: 6),
                         const Icon(Icons.verified, color: AppColors.primary, size: 18),
@@ -45,7 +45,7 @@ class StudentDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${student.npm} • TRPL ${student.angkatan} (${student.kelas})',
+                    '${student.npm} · TRPL ${student.angkatan} (${student.kelas})',
                     style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 12),
@@ -92,9 +92,9 @@ class StudentDetailScreen extends ConsumerWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(s.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              Text(s.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                               const SizedBox(width: 6),
-                              StatusBadge(status: s.level, fontSize: 9),
+                              StatusBadge(status: s.level, fontSize: 11),
                             ],
                           ),
                         );
@@ -113,7 +113,7 @@ class StudentDetailScreen extends ConsumerWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.emoji_events, color: Colors.amber, size: 20),
+                          const Icon(Icons.emoji_events, color: AppColors.warning, size: 20),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(ach, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
@@ -143,14 +143,14 @@ class StudentDetailScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(p.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                              Text(p.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 4),
                               Text(p.description, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                               const SizedBox(height: 8),
                               Wrap(
                                 spacing: 4,
                                 children: p.techStack.map((t) => Chip(
-                                  label: Text(t, style: const TextStyle(fontSize: 10)),
+                                  label: Text(t, style: const TextStyle(fontSize: 11)),
                                   padding: EdgeInsets.zero,
                                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 )).toList(),
@@ -172,8 +172,8 @@ class StudentDetailScreen extends ConsumerWidget {
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.workspace_premium, color: AppColors.primary, size: 28),
-                          title: Text(c.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                          subtitle: Text('${c.issuer} • ${c.issueDate.year}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                          title: Text(c.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          subtitle: Text('${c.issuer} · ${c.issueDate.year}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                         );
                       }).toList(),
                     ),
@@ -197,7 +197,7 @@ class StudentDetailScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           child,
         ],

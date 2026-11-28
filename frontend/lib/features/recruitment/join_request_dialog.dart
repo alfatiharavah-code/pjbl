@@ -44,22 +44,24 @@ class _JoinRequestDialogState extends ConsumerState<JoinRequestDialog> {
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(appDatabaseProvider).sendJoinRequest(
+      await ref.read(recruitmentServiceProvider).sendJoinRequest(
         teamId: widget.team.teamId,
         message: _messageController.text.trim(),
-        userRole: _selectedRole,
+        role: _selectedRole,
       );
+      refreshTeamData(ref);
 
       if (!mounted) return;
       Navigator.pop(context);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Permintaan berhasil dikirimkan kepada Ketua Tim!'),
+          content: Text('Permintaan berhasil dikirimkan kepada Ketua Tim'),
           backgroundColor: AppColors.success,
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
       );
@@ -71,7 +73,7 @@ class _JoinRequestDialogState extends ConsumerState<JoinRequestDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Gabung Tim ${widget.team.namaTim}'),
+      title: Text('Gabung ${widget.team.namaTim}'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -79,7 +81,7 @@ class _JoinRequestDialogState extends ConsumerState<JoinRequestDialog> {
           children: [
             const Text(
               'Pilih role yang ingin Anda isi:',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
@@ -95,7 +97,7 @@ class _JoinRequestDialogState extends ConsumerState<JoinRequestDialog> {
             CustomTextField(
               controller: _messageController,
               label: 'Alasan & Pengalaman Anda',
-              hint: 'Ceritakan skill, portofolio singkat, atau komitmen Anda untuk lomba ini...',
+              hint: 'Ceritakan skill, portofolio singkat, atau komitmen Anda untuk lomba ini',
               maxLines: 4,
             ),
           ],

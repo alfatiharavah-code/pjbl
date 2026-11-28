@@ -56,13 +56,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       isLookingForTeam: _isLookingForTeam,
     );
 
-    await ref.read(appDatabaseProvider).updateUserProfile(updated);
+    try {
+      await ref.read(profileServiceProvider).updateProfile(updated);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
+    }
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profil berhasil diperbarui!'), backgroundColor: AppColors.success),
+      const SnackBar(content: Text('Profil berhasil diperbarui'), backgroundColor: AppColors.success),
     );
     Navigator.pop(context);
   }
@@ -72,7 +79,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text('Edit Profil'),
+        title: const Text('Edit profil'),
         backgroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
@@ -88,7 +95,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.primarySurface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
@@ -98,7 +105,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Status Ketersediaan Tim', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text('Status Ketersediaan Tim', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                           Text('Tampilkan profil Anda saat mahasiswa lain mencari tim', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                         ],
                       ),
@@ -116,7 +123,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               CustomTextField(
                 controller: _bioController,
                 label: 'Bio / Deskripsi Diri',
-                hint: 'Ceritakan minat teknologi, motivasi lomba, atau keahlianmu...',
+                hint: 'Ceritakan minat teknologi, motivasi lomba, atau keahlianmu',
                 maxLines: 4,
               ),
               const SizedBox(height: 16),

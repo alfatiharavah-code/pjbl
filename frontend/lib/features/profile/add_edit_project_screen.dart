@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/custom_text_field.dart';
@@ -50,7 +49,7 @@ class _AddEditProjectScreenState extends ConsumerState<AddEditProjectScreen> {
   Future<void> _saveProject() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final user = ref.read(appDatabaseProvider).currentUser;
+    final user = ref.read(currentUserProvider);
     if (user == null) return;
 
     setState(() => _isLoading = true);
@@ -62,7 +61,7 @@ class _AddEditProjectScreenState extends ConsumerState<AddEditProjectScreen> {
         .toList();
 
     final newProject = PortfolioProject(
-      id: widget.project?.id ?? 'proj_${const Uuid().v4().substring(0, 8)}',
+      id: widget.project?.id ?? '',
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       techStack: techList,
@@ -70,21 +69,20 @@ class _AddEditProjectScreenState extends ConsumerState<AddEditProjectScreen> {
       projectUrl: _projectUrlController.text.trim().isEmpty ? null : _projectUrlController.text.trim(),
     );
 
-    final updatedProjects = List<PortfolioProject>.from(user.portfolio);
-    if (widget.project != null) {
-      final idx = updatedProjects.indexWhere((p) => p.id == widget.project!.id);
-      if (idx != -1) updatedProjects[idx] = newProject;
-    } else {
-      updatedProjects.insert(0, newProject);
+    try {
+      await ref.read(profileServiceProvider).savePortfolio(newProject);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
     }
-
-    await ref.read(appDatabaseProvider).updateUserProfile(user.copyWith(portfolio: updatedProjects));
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Proyek portofolio berhasil disimpan!'), backgroundColor: AppColors.success),
+      const SnackBar(content: Text('Proyek portofolio berhasil disimpan'), backgroundColor: AppColors.success),
     );
     Navigator.pop(context);
   }
@@ -96,7 +94,7 @@ class _AddEditProjectScreenState extends ConsumerState<AddEditProjectScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit Proyek Portofolio' : 'Tambah Proyek Portofolio'),
+        title: Text(isEditing ? 'Edit proyek' : 'Tambah proyek'),
         backgroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
@@ -117,7 +115,7 @@ class _AddEditProjectScreenState extends ConsumerState<AddEditProjectScreen> {
               CustomTextField(
                 controller: _descriptionController,
                 label: 'Deskripsi Proyek & Peran Anda',
-                hint: 'Jelaskan fitur utama, peran Anda, dan hasil yang dicapai...',
+                hint: 'Jelaskan fitur utama, peran Anda, dan hasil yang dicapai',
                 maxLines: 4,
                 validator: (val) => val == null || val.trim().isEmpty ? 'Deskripsi wajib diisi' : null,
               ),

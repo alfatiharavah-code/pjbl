@@ -5,7 +5,6 @@ import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/custom_text_field.dart';
 import '../../providers/app_providers.dart';
 import '../dashboard/main_navigation_screen.dart';
-import '../admin/admin_dashboard_screen.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 import 'student_verification_screen.dart';
@@ -41,8 +40,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      final db = ref.read(appDatabaseProvider);
-      final user = await db.login(
+      final user = await ref.read(authServiceProvider).login(
         _emailOrNpmController.text.trim(),
         _passwordController.text,
       );
@@ -58,18 +56,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         return;
       }
 
-      // Role-based routing
-      if (user.isAdmin) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
-        );
-      } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-        );
-      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+      );
     } catch (e) {
       setState(() {
         _errorMessage = e.toString().replaceAll('Exception: ', '');
@@ -127,7 +117,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     'Masuk ke Skull Link',
                     style: TextStyle(
                       fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -151,7 +141,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.dangerLight,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.danger.withOpacity(0.3)),
+                      border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
@@ -246,7 +236,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.raised,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -257,8 +247,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           Icon(Icons.bolt, size: 16, color: AppColors.warning),
                           SizedBox(width: 6),
                           Text(
-                            'Akses Cepat Pengujian (Role)',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                            'Akun Demo Mahasiswa',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                           ),
                         ],
                       ),
@@ -282,8 +272,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 8),
                                 side: const BorderSide(color: AppColors.border),
                               ),
-                              onPressed: () => _quickFill('admin@trpl.ac.id', 'Admin TRPL'),
-                              child: const Text('Admin TRPL', style: TextStyle(fontSize: 11, color: AppColors.accent)),
+                              onPressed: () => _quickFill('siti.aminah@mhs.trpl.ac.id', 'Mahasiswa Siti (TRPL-A)'),
+                              child: const Text('Siti (Mhs)', style: TextStyle(fontSize: 11)),
                             ),
                           ),
                         ],
@@ -311,7 +301,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         'Daftar Mahasiswa TRPL',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.primary,
                         ),
                       ),

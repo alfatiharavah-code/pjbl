@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/status_badge.dart';
+import '../../models/competition_model.dart';
 import '../../providers/app_providers.dart';
 import 'competition_detail_screen.dart';
 
@@ -11,21 +12,24 @@ class BookmarkedCompetitionsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bookmarked = ref.watch(bookmarkedCompetitionsProvider);
+    final bookmarkedAsync = ref.watch(bookmarkedCompetitionsProvider);
+    final bookmarked = bookmarkedAsync.value ?? const <CompetitionModel>[];
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Lomba Tersimpan'),
+        title: const Text('Lomba tersimpan'),
         backgroundColor: Colors.white,
       ),
-      body: bookmarked.isEmpty
-          ? const EmptyStateWidget(
-              icon: Icons.bookmark_border_rounded,
-              title: 'Belum Ada Lomba Disimpan',
-              message: 'Tandai kompetisi yang menarik minatmu dengan menekan ikon bookmark untuk memantaunya kapan saja.',
-            )
-          : ListView.builder(
+      body: bookmarkedAsync.isLoading && !bookmarkedAsync.hasValue
+          ? const Center(child: CircularProgressIndicator())
+          : bookmarked.isEmpty
+              ? const EmptyStateWidget(
+                  icon: Icons.bookmark_border_rounded,
+                  title: 'Belum Ada Lomba Disimpan',
+                  message: 'Tandai kompetisi yang menarik minatmu dengan menekan ikon bookmark untuk memantaunya kapan saja.',
+                )
+              : ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: bookmarked.length,
               itemBuilder: (context, index) {
@@ -40,21 +44,31 @@ class BookmarkedCompetitionsScreen extends ConsumerWidget {
                         MaterialPageRoute(builder: (_) => CompetitionDetailScreen(competition: comp)),
                       );
                     },
-                    title: Text(comp.nama, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    title: Text(comp.nama, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 4),
-                        Text('${comp.penyelenggara} • ${comp.tingkat}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        Text('${comp.penyelenggara} · ${comp.tingkat}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                         const SizedBox(height: 6),
-                        StatusBadge(status: comp.status, fontSize: 10),
+                        StatusBadge(status: comp.status, fontSize: 11),
                       ],
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.bookmark_remove_outlined, color: AppColors.danger),
                       tooltip: 'Hapus dari simpanan',
-                      onPressed: () {
-                        ref.read(appDatabaseProvider).toggleBookmarkCompetition(comp.competitionId);
+                      onPressed: () async {
+                        try {
+                          await ref
+                              .read(competitionServiceProvider)
+                              .toggleBookmark(comp.competitionId);
+                          ref.invalidate(bookmarkedCompetitionsProvider);
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(e.toString())),
+                          );
+                        }
                       },
                     ),
                   ),

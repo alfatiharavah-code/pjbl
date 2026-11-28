@@ -1,9 +1,11 @@
+import '../core/constants/app_constants.dart';
+
 class NotificationModel {
   final String notificationId;
   final String receiverId;
   final String title;
   final String body;
-  final String type; // team_invite, join_request, request_accepted, request_rejected, invite_accepted, invite_rejected, new_competition, comp_deadline, team_updated, admin_announcement
+  final String type; // see AppConstants.notif*
   final String? relatedId; // teamId or competitionId
   final bool isRead;
   final DateTime createdAt;
@@ -19,51 +21,42 @@ class NotificationModel {
     required this.createdAt,
   });
 
-  NotificationModel copyWith({
-    String? notificationId,
-    String? receiverId,
-    String? title,
-    String? body,
-    String? type,
-    String? relatedId,
-    bool? isRead,
-    DateTime? createdAt,
-  }) {
+  NotificationModel copyWith({bool? isRead}) {
     return NotificationModel(
-      notificationId: notificationId ?? this.notificationId,
-      receiverId: receiverId ?? this.receiverId,
-      title: title ?? this.title,
-      body: body ?? this.body,
-      type: type ?? this.type,
-      relatedId: relatedId ?? this.relatedId,
+      notificationId: notificationId,
+      receiverId: receiverId,
+      title: title,
+      body: body,
+      type: type,
+      relatedId: relatedId,
       isRead: isRead ?? this.isRead,
-      createdAt: createdAt ?? this.createdAt,
+      createdAt: createdAt,
     );
   }
 
-  Map<String, dynamic> toMap() => {
-    'notificationId': notificationId,
-    'receiverId': receiverId,
-    'title': title,
-    'body': body,
-    'type': type,
-    'relatedId': relatedId,
-    'isRead': isRead,
-    'createdAt': createdAt.toIso8601String(),
+  /// Laravel notification types mapped to the app's notification constants.
+  static const Map<String, String> _typeMap = {
+    'team_request': AppConstants.notifJoinRequest,
+    'team_invitation': AppConstants.notifTeamInvite,
+    'invitation_accepted': AppConstants.notifInviteAccepted,
+    'invitation_rejected': AppConstants.notifInviteRejected,
+    'broadcast': AppConstants.notifAdminAnnouncement,
+    'announcement': AppConstants.notifAdminAnnouncement,
   };
 
-  factory NotificationModel.fromMap(Map<String, dynamic> map) {
+  factory NotificationModel.fromApiJson(Map<String, dynamic> json) {
+    final rawType = json['type']?.toString() ?? 'announcement';
+    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data']) : const <String, dynamic>{};
+
     return NotificationModel(
-      notificationId: map['notificationId'] ?? '',
-      receiverId: map['receiverId'] ?? '',
-      title: map['title'] ?? '',
-      body: map['body'] ?? '',
-      type: map['type'] ?? 'admin_announcement',
-      relatedId: map['relatedId'],
-      isRead: map['isRead'] ?? false,
-      createdAt: map['createdAt'] != null
-          ? DateTime.tryParse(map['createdAt']) ?? DateTime.now()
-          : DateTime.now(),
+      notificationId: json['id']?.toString() ?? '',
+      receiverId: json['user_id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      body: json['body']?.toString() ?? '',
+      type: _typeMap[rawType] ?? rawType,
+      relatedId: (data['team_id'] ?? data['competition_id'])?.toString(),
+      isRead: json['is_read'] == true || json['is_read'] == 1,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 }

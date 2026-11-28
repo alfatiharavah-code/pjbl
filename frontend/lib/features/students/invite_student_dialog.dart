@@ -45,23 +45,25 @@ class _InviteStudentDialogState extends ConsumerState<InviteStudentDialog> {
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(appDatabaseProvider).sendTeamInvitation(
+      await ref.read(recruitmentServiceProvider).inviteStudent(
         teamId: _selectedTeamId!,
-        receiverId: widget.student.uid,
-        roleOffered: _selectedRole,
+        userId: widget.student.uid,
+        role: _selectedRole,
         message: _messageController.text.trim(),
       );
+      refreshTeamData(ref);
 
       if (!mounted) return;
       Navigator.pop(context);
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Undangan resmi berhasil dikirimkan ke ${widget.student.nama}!'),
+          content: Text('Undangan resmi berhasil dikirimkan ke ${widget.student.nama}'),
           backgroundColor: AppColors.success,
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
       );
@@ -72,16 +74,23 @@ class _InviteStudentDialogState extends ConsumerState<InviteStudentDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(appDatabaseProvider).currentUser;
-    final myOwnedTeams = ref.watch(allTeamsProvider).value
-        ?.where((t) => t.isOwner(user?.uid ?? ''))
-        .toList() ?? [];
+    final user = ref.watch(currentUserProvider);
+    final myTeamsAsync = ref.watch(myTeamsProvider);
+    final myOwnedTeams = (myTeamsAsync.value ?? const [])
+        .where((t) => t.isOwner(user?.uid ?? '') && !t.isFull)
+        .toList();
+
+    if (myTeamsAsync.isLoading && !myTeamsAsync.hasValue) {
+      return const AlertDialog(
+        content: SizedBox(height: 80, child: Center(child: CircularProgressIndicator())),
+      );
+    }
 
     if (myOwnedTeams.isEmpty) {
       return AlertDialog(
-        title: const Text('Belum Memiliki Tim'),
+        title: const Text('Belum punya tim'),
         content: const Text(
-          'Anda harus membuat tim lomba terlebih dahulu sebelum dapat mengundang rekan mahasiswa TRPL.',
+          'Anda belum memiliki tim yang masih membuka slot anggota. Buat tim lomba terlebih dahulu untuk mengundang rekan mahasiswa TRPL.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup')),
@@ -98,7 +107,7 @@ class _InviteStudentDialogState extends ConsumerState<InviteStudentDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Pilih Tim Anda:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text('Pilih Tim Anda:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
               value: _selectedTeamId,
@@ -113,7 +122,7 @@ class _InviteStudentDialogState extends ConsumerState<InviteStudentDialog> {
             ),
             const SizedBox(height: 12),
 
-            const Text('Tawarkan Role:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text('Tawarkan Role:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
               value: _selectedRole,
@@ -128,7 +137,7 @@ class _InviteStudentDialogState extends ConsumerState<InviteStudentDialog> {
             CustomTextField(
               controller: _messageController,
               label: 'Pesan Ajakan Bergabung',
-              hint: 'Ceritakan ide tim Anda dan alasan mengapa keahliannya sangat cocok...',
+              hint: 'Ceritakan ide tim Anda dan alasan mengapa keahliannya sangat cocok',
               maxLines: 4,
             ),
           ],

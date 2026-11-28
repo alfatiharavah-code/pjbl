@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
 
+/// Status as a small colored dot followed by plain text.
+///
+/// The dot carries the meaning (green open/accepted, amber pending,
+/// red closed/rejected); the text stays in the secondary text color so a
+/// list full of statuses still reads calmly.
 class StatusBadge extends StatelessWidget {
   final String status;
   final double fontSize;
@@ -10,38 +15,37 @@ class StatusBadge extends StatelessWidget {
   const StatusBadge({
     super.key,
     required this.status,
-    this.fontSize = 11,
-    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    this.fontSize = 12,
+    this.padding = EdgeInsets.zero,
   });
+
+  static const Map<String, String> _labels = {
+    'pending': 'Menunggu',
+    'accepted': 'Diterima',
+    'rejected': 'Ditolak',
+    'cancelled': 'Dibatalkan',
+    'active': 'Aktif',
+  };
 
   @override
   Widget build(BuildContext context) {
-    final (bgColor, textColor, icon) = _getColorsAndIcon(status);
+    final dot = _dotColor(status.toLowerCase());
 
-    return Container(
+    return Padding(
       padding: padding,
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: textColor.withOpacity(0.2), width: 1),
-      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: fontSize + 1, color: textColor),
-            const SizedBox(width: 4),
+          if (dot != null) ...[
+            Container(width: 6, height: 6, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
           ],
           Flexible(
             child: Text(
-              status,
+              _labels[status.toLowerCase()] ?? status,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: textColor,
-                fontSize: fontSize,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: fontSize < 12 ? 12 : fontSize),
             ),
           ),
         ],
@@ -49,50 +53,40 @@ class StatusBadge extends StatelessWidget {
     );
   }
 
-  (Color, Color, IconData?) _getColorsAndIcon(String st) {
-    final lower = st.toLowerCase();
-
-    // Accepted / Open / Searching
+  Color? _dotColor(String lower) {
     if (lower == AppConstants.statusAccepted ||
-        lower == 'accepted' ||
         lower == 'diterima' ||
-        lower == AppConstants.teamStatusSearching.toLowerCase() ||
-        lower == AppConstants.compStatusOpen.toLowerCase() ||
         lower == 'aktif' ||
-        lower == 'active') {
-      return (AppColors.successLight, AppColors.success, Icons.check_circle_outline);
+        lower == 'active' ||
+        lower == 'anggota' ||
+        lower == AppConstants.teamStatusSearching.toLowerCase() ||
+        lower == AppConstants.compStatusOpen.toLowerCase()) {
+      return const Color(0xFF22A355);
     }
 
-    // Rejected / Closed / Full
     if (lower == AppConstants.statusRejected ||
-        lower == 'rejected' ||
         lower == 'ditolak' ||
-        lower == AppConstants.teamStatusFull.toLowerCase() ||
         lower == AppConstants.compStatusClosed.toLowerCase() ||
         lower == AppConstants.teamStatusClosed.toLowerCase()) {
-      return (AppColors.dangerLight, AppColors.danger, Icons.cancel_outlined);
+      return AppColors.danger;
     }
 
-    // Pending / Ending soon / Almost full
     if (lower == AppConstants.statusPending ||
-        lower == 'pending' ||
         lower == 'menunggu' ||
         lower == AppConstants.teamStatusAlmostFull.toLowerCase() ||
         lower == AppConstants.compStatusEndingSoon.toLowerCase()) {
-      return (AppColors.warningLight, AppColors.warning, Icons.access_time);
+      return const Color(0xFFE59A0B);
     }
 
-    // Skill level / Info / Finished
-    if (lower == 'advanced' || lower == 'tinggi') {
-      return (const Color(0xFFEDE9FE), AppColors.accent, Icons.stars);
-    }
-    if (lower == 'intermediate' || lower == 'menengah') {
-      return (AppColors.primarySurface, AppColors.primary, Icons.trending_up);
-    }
-    if (lower == 'beginner' || lower == 'dasar') {
-      return (const Color(0xFFF1F5F9), AppColors.textSecondary, Icons.school_outlined);
+    if (lower == AppConstants.teamStatusFull.toLowerCase() ||
+        lower == AppConstants.compStatusUpcoming.toLowerCase() ||
+        lower == AppConstants.compStatusOngoing.toLowerCase()) {
+      return AppColors.primary;
     }
 
-    return (const Color(0xFFF1F5F9), AppColors.textSecondary, null);
+    // Skill levels and anything else: plain text, no dot.
+    if (lower == 'advanced' || lower == 'intermediate' || lower == 'beginner') return null;
+
+    return const Color(0xFF9AA3B2);
   }
 }

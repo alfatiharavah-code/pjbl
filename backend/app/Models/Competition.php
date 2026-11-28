@@ -49,4 +49,17 @@ class Competition extends Model
     {
         return $this->belongsToMany(User::class, 'user_bookmarks')->withTimestamps();
     }
+
+    /**
+     * Announce this competition to every registered student.
+     */
+    public function notifyStudents(): int
+    {
+        return Notification::sendToAllStudents(
+            'Lomba Baru: ' . $this->title,
+            "Diselenggarakan oleh {$this->organizer}. Deadline pendaftaran: {$this->deadline->format('d/m/Y')}.",
+            'new_competition',
+            ['competition_id' => $this->id],
+        );
+    }
 }

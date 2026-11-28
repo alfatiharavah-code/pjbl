@@ -58,8 +58,15 @@ class AppFormatters {
       return 'Berakhir';
     }
     if (diff.inDays == 0) {
-      return 'Hari ini!';
+      return 'Hari ini';
     }
     return '${diff.inDays} hari lagi';
+  }
+
+  /// A deadline only turns red when it is close enough to act on.
+  static bool isDeadlineUrgent(DateTime? deadline) {
+    if (deadline == null) return false;
+    final days = deadline.difference(DateTime.now()).inDays;
+    return days >= 0 && days <= 7;
   }
 }

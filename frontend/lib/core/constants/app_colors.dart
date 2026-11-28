@@ -1,49 +1,47 @@
 import 'package:flutter/material.dart';
 
+/// Skull Link palette.
+///
+/// Neutral slate surfaces and text, one blue accent for the primary action,
+/// selection and the one number that matters. Status colors only carry
+/// meaning (accepted, pending, rejected) and are used as small dots or text.
 class AppColors {
-  // Primary Palette - Modern Professional Blue for TRPL
-  static const Color primary = Color(0xFF1E5BB8);
-  static const Color primaryDark = Color(0xFF0F3B82);
+  // Accent
+  static const Color primary = Color(0xFF1D5FB0);
+  static const Color primaryDark = Color(0xFF154A8C);
   static const Color primaryLight = Color(0xFF4A89E8);
-  static const Color primarySurface = Color(0xFFEFF5FF);
+  static const Color primarySurface = Color(0xFFEEF4FC);
 
-  // Secondary & Accents
-  static const Color secondary = Color(0xFF0EA5E9);
-  static const Color accent = Color(0xFF6366F1);
+  // Kept for older call sites: they now resolve to the single accent.
+  static const Color secondary = primary;
+  static const Color accent = primary;
 
-  // Status Colors (as requested)
-  static const Color success = Color(0xFF10B981); // Hijau diterima
-  static const Color successLight = Color(0xFFECFDF5);
-  static const Color danger = Color(0xFFEF4444); // Merah ditolak
+  // Status
+  static const Color success = Color(0xFF15803D);
+  static const Color successLight = Color(0xFFF0FDF4);
+  static const Color danger = Color(0xFFDC2626);
   static const Color dangerLight = Color(0xFFFEF2F2);
-  static const Color warning = Color(0xFFF59E0B); // Kuning/oranye pending
+  static const Color warning = Color(0xFFD97706);
   static const Color warningLight = Color(0xFFFFFBEB);
-  static const Color info = Color(0xFF3B82F6);
-  static const Color infoLight = Color(0xFFEFF6FF);
+  static const Color info = primary;
+  static const Color infoLight = primarySurface;
 
-  // Neutral Colors
-  static const Color background = Color(0xFFF8FAFC);
+  // Neutral surfaces
+  static const Color background = Color(0xFFF7F8FA);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color card = Color(0xFFFFFFFF);
-  static const Color divider = Color(0xFFE2E8F0);
-  static const Color border = Color(0xFFCBD5E1);
+  static const Color raised = Color(0xFFF1F3F6); // chips, inputs, quiet fills
+  static const Color divider = Color(0xFFE6E8EC); // hairline
+  static const Color border = Color(0xFFD5D9E0);
 
-  // Typography Colors
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF64748B);
-  static const Color textMuted = Color(0xFF94A3B8);
+  // Text roles
+  static const Color textPrimary = Color(0xFF111827);
+  static const Color textSecondary = Color(0xFF4B5565);
+  static const Color textMuted = Color(0xFF6B7487);
   static const Color textLight = Color(0xFFFFFFFF);
 
-  // Gradients
-  static const LinearGradient primaryGradient = LinearGradient(
-    colors: [Color(0xFF1E5BB8), Color(0xFF2563EB)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient heroGradient = LinearGradient(
-    colors: [Color(0xFF1E3A8A), Color(0xFF1E5BB8), Color(0xFF0EA5E9)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  // Former gradients are now flat fills; kept as gradients so existing
+  // `gradient:` call sites keep compiling.
+  static const LinearGradient primaryGradient = LinearGradient(colors: [primary, primary]);
+  static const LinearGradient heroGradient = LinearGradient(colors: [primary, primary]);
 }

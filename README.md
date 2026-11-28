@@ -16,7 +16,7 @@ Skull Link/
 │   ├── test/                 # Unit & widget tests Flutter
 │   └── pubspec.yaml          # Dependensi Flutter
 │
-└── 🌐 backend/               # Backend REST API & Web Portal (Laravel 11+)
+└── 🌐 backend/               # REST API + Portal Web Admin (Laravel 13)
     ├── app/                  # Controller, Models, Services, Middleware
     ├── routes/               # API routes (api.php) & Web routes (web.php)
     ├── database/             # Migrations & Seeders
@@ -71,91 +71,79 @@ Skull Link/
 - Notifikasi terklasifikasi: Undangan tim, pengajuan bergabung, status diterima/ditolak, info lomba baru, dan broadcast pengumuman admin.
 - Klik notifikasi langsung membuka halaman tim atau lomba terkait.
 
-### 8. Dashboard Admin Kemahasiswaan TRPL
-- Ringkasan statistik ekosistem: Total akun terdaftar, total master mahasiswa TRPL, total lomba aktif, dan tim yang dibentuk.
-- **Kelola Database Mahasiswa**: Tambah, edit, hapus data NPM, dan fitur impor data batch (CSV/List).
-- **Kelola Kompetisi**: Tambah lomba baru, edit informasi, upload poster, dan atur status pendaftaran.
-- **Broadcast Pengumuman**: Kirim pesan notifikasi serentak ke seluruh mahasiswa TRPL.
+### 8. Portal Web Admin Kemahasiswaan TRPL (Laravel)
+Admin **tidak** menggunakan aplikasi mobile. Seluruh fitur admin ada di portal web `/admin`:
+- **Beranda**: statistik mahasiswa terdaftar, master NPM, lomba dibuka, tim merekrut, pengajuan menunggu, lomba dengan deadline terdekat, tim yang mencari anggota, dan mahasiswa baru.
+- **Lomba**: tambah, edit, hapus lomba, plus opsi kirim notifikasi lomba baru ke semua mahasiswa.
+- **Tim**: pantau semua tim, anggota, riwayat pengajuan/undangan, ubah status, atau hapus tim.
+- **Mahasiswa**: lihat profil, skill, dan portofolio; tandai verifikasi; reset kata sandi (sekaligus mengeluarkan sesi aplikasi); hapus akun.
+- **Master NPM**: kelola whitelist NPM untuk registrasi, termasuk impor CSV (`npm,nama,angkatan,kelas,status`).
+- **Pengumuman**: broadcast notifikasi ke seluruh mahasiswa, dengan riwayat pengiriman.
 
 ---
 
 ## 🛠️ Arsitektur & Teknologi
 
-- **Framework**: Flutter 3.44.8 / Dart 3.12.2
-- **State Management**: Flutter Riverpod (`ProviderScope`, `StreamProvider`, `Provider`)
-- **Arsitektur**: Clean Feature-First Architecture
-  ```
-  lib/
-  ├── core/
-  │   ├── constants/    # Warna, tema, roles, skills, status lomba
-  │   ├── theme/        # Tema clean minimalis beraksen biru modern
-  │   ├── utils/        # Date & time formatters, string helpers
-  │   └── widgets/      # Reusable widgets (Buttons, TextFields, Badges, Avatar, Empty States)
-  ├── models/           # Data models (User, Student, Competition, Team, Request, Invite, Notif, Chat)
-  ├── services/         # Repository & Reactive Database Engine
-  ├── providers/        # Riverpod State Providers
-  └── features/
-      ├── auth/         # Splash, Onboarding, Login, Register, Verifikasi NPM, Lupa Password
-      ├── dashboard/    # Beranda, Bottom Navigation Bar, Global Search
-      ├── competitions/ # Daftar Lomba, Detail Lomba, Bookmark
-      ├── teams/        # Buat Tim, Cari Tim, Detail Tim, Tim Saya
-      ├── recruitment/  # Dialog Gabung, Permintaan Masuk, Undangan Tim
-      ├── students/     # Pencarian Mahasiswa by Skill, Detail Profil, Dialog Undang
-      ├── profile/      # Profil, Edit Bio, Kelola Skill, Proyek, Sertifikat, Pengaturan
-      ├── chat/         # Group Chat Tim Real-Time
-      ├── notifications/# Daftar Notifikasi & Quick Action Navigation
-      └── admin/        # Dashboard Admin, Kelola Mhs, Kelola Lomba, Broadcast
-  ```
+| Bagian | Teknologi |
+| :--- | :--- |
+| Aplikasi mahasiswa | Flutter + Riverpod, HTTP ke REST API Laravel (token Sanctum) |
+| REST API | Laravel 13, Sanctum, SQLite/MySQL |
+| Portal admin | Laravel Blade + Tailwind CSS v4 (Vite), login session khusus role `admin` |
+
+```
+frontend/lib/
+├── core/
+│   ├── api/          # ApiClient, ApiException, TokenStorage, parsing helper
+│   ├── config/       # ApiConfig (base URL, override via --dart-define)
+│   ├── constants/    # Warna, roles, skills, status lomba
+│   ├── theme/ utils/ widgets/
+├── models/           # User, Competition, Team, Request, Invitation, Notification, Chat (fromApiJson)
+├── services/         # Auth, Competition, Team, Recruitment, Profile, Notification/Chat, SessionStore
+├── providers/        # Riverpod providers (FutureProvider ke API, polling chat)
+└── features/         # auth, dashboard, competitions, teams, recruitment, students, profile, chat, notifications
+
+backend/
+├── app/Http/Controllers/Api/    # REST API untuk aplikasi Flutter
+├── app/Http/Controllers/Admin/  # Portal web admin
+├── resources/views/admin/       # Tampilan Blade portal admin
+└── routes/api.php, routes/web.php
+```
 
 ---
 
-## 🔑 Akun Uji Coba (Demo Mode Langsung)
+## 🔑 Akun Uji Coba (dari `DatabaseSeeder`)
 
-Aplikasi telah dilengkapi dengan data *pre-seeded* resmi TRPL dan tombol **Akses Cepat Pengujian** di halaman Login:
-
-| Role | Akun / Email | Kata Sandi | Keterangan |
+| Role | Email | Kata Sandi | Masuk lewat |
 | :--- | :--- | :--- | :--- |
-| **Mahasiswa (Ketua Tim)** | `budi.santoso@mhs.trpl.ac.id` | `password123` | Mahasiswa TRPL 2022, Ketua Tim *Vortex Dev TRPL*, Skill Flutter & Firebase |
-| **Mahasiswa (UI/UX)** | `siti.aminah@mhs.trpl.ac.id` | `password123` | Mahasiswa TRPL 2022, Ketua Tim *Aurora Studio*, Skill Figma & UI/UX |
-| **Mahasiswa (Backend)** | `fajar.nugraha@mhs.trpl.ac.id` | `password123` | Mahasiswa TRPL 2022, Skill Node.js & PostgreSQL |
-| **Admin TRPL** | `admin@trpl.ac.id` | `password123` | Admin Resmi TRPL dengan akses penuh ke Admin Dashboard |
+| Mahasiswa (Ketua *Garuda Dev TRPL*) | `budi.santoso@mhs.trpl.ac.id` | `password123` | Aplikasi Flutter |
+| Mahasiswa (Ketua *Aurora Studio*) | `siti.aminah@mhs.trpl.ac.id` | `password123` | Aplikasi Flutter |
+| Mahasiswa (Anggota *Garuda Dev TRPL*) | `fajar.nugraha@mhs.trpl.ac.id` | `password123` | Aplikasi Flutter |
+| Admin TRPL | `admin@trpl.ac.id` | `password123` | Portal web `/admin` |
 
-> **Uji Coba Registrasi & Verifikasi NPM:**
-> Coba daftarkan mahasiswa baru dengan NPM sampel yang belum terdaftar di akun: `2315061011` (Dimas Kurniawan) atau `2315061012` (Zahra Putri). Sistem akan langsung mengenali nama & kelas mahasiswa dari master data TRPL. Jika memasukkan NPM acak di luar data master TRPL, sistem akan menolak registrasi.
-
----
-
-## 🛡️ Keamanan Database (Security Rules)
-
-Aturan keamanan telah disediakan lengkap di direktori root:
-- [`firestore.rules`](./firestore.rules):
-  - Mahasiswa hanya dapat mengedit profil miliknya sendiri.
-  - Role admin diproteksi dari pengubahan mandiri (*anti-tampering*).
-  - Hanya akun terverifikasi yang dapat membuat tim, chat, dan mengirim pengajuan.
-  - Hanya Admin yang memiliki akses tulis ke koleksi `competitions` dan `students`.
-  - Akses chat tim terbatas secara ketat untuk anggota tim terkait.
-- [`storage.rules`](./storage.rules):
-  - Pembatasan ukuran file sertifikat, poster, dan foto profil (maks 5MB - 10MB) dengan validasi MIME image/pdf.
+> Akun admin ditolak oleh aplikasi mobile, dan akun mahasiswa ditolak oleh portal admin.
+>
+> **Uji registrasi NPM:** daftarkan NPM `2315061011` (Rizky Pratama) atau `2415061001` (Dimas Setiawan) dari master data. NPM di luar master akan ditolak.
 
 ---
 
-## 🚀 Cara Menjalankan Aplikasi
+## 🚀 Cara Menjalankan
 
-1. Pastikan Flutter SDK telah terpasang:
-   ```bash
-   flutter --version
-   ```
-2. Ambil seluruh dependensi:
-   ```bash
-   flutter pub get
-   ```
-3. Jalankan pengujian widget & unit test:
-   ```bash
-   flutter test
-   ```
-4. Jalankan aplikasi pada emulator atau perangkat Android / Windows:
-   ```bash
-   flutter run
-   ```
-#   p j b l  
- 
+### Backend & portal admin
+```bash
+cd backend
+composer install
+cp .env.example .env && php artisan key:generate   # sekali saja
+php artisan migrate --seed
+npm install && npm run build                        # aset Tailwind portal admin
+php artisan serve                                   # http://localhost:8000/admin
+php artisan test
+```
+
+### Aplikasi mahasiswa (Flutter)
+```bash
+cd frontend
+flutter pub get
+flutter test
+flutter run                                          # emulator Android otomatis memakai http://10.0.2.2:8000/api
+flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api   # perangkat fisik
+```

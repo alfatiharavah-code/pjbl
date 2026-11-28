@@ -7,7 +7,6 @@ import '../../core/widgets/status_badge.dart';
 import '../../models/competition_model.dart';
 import '../../providers/app_providers.dart';
 import '../teams/create_team_screen.dart';
-import '../admin/add_edit_competition_screen.dart';
 
 class CompetitionDetailScreen extends ConsumerWidget {
   final CompetitionModel competition;
@@ -16,14 +15,13 @@ class CompetitionDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userAsync = ref.watch(currentUserProvider);
-    final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
+    final user = ref.watch(currentUserProvider);
     final isBookmarked = user?.bookmarkedCompetitionIds.contains(competition.competitionId) ?? false;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Detail Kompetisi'),
+        title: const Text('Detail lomba'),
         backgroundColor: Colors.white,
         actions: [
           IconButton(
@@ -32,21 +30,20 @@ class CompetitionDetailScreen extends ConsumerWidget {
               color: isBookmarked ? AppColors.primary : AppColors.textPrimary,
             ),
             tooltip: 'Simpan Lomba',
-            onPressed: () {
-              ref.read(appDatabaseProvider).toggleBookmarkCompetition(competition.competitionId);
+            onPressed: () async {
+              try {
+                await ref
+                    .read(competitionServiceProvider)
+                    .toggleBookmark(competition.competitionId);
+                ref.invalidate(bookmarkedCompetitionsProvider);
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(e.toString())),
+                );
+              }
             },
           ),
-          if (user?.isAdmin == true)
-            IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Edit Lomba',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => AddEditCompetitionScreen(competition: competition)),
-                );
-              },
-            ),
         ],
       ),
       body: SingleChildScrollView(
@@ -67,7 +64,7 @@ class CompetitionDetailScreen extends ConsumerWidget {
                   ),
                   child: Text(
                     'Tingkat ${competition.tingkat}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary),
                   ),
                 ),
               ],
@@ -79,7 +76,7 @@ class CompetitionDetailScreen extends ConsumerWidget {
               competition.nama,
               style: const TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
                 height: 1.3,
               ),
@@ -112,7 +109,7 @@ class CompetitionDetailScreen extends ConsumerWidget {
             const SizedBox(height: 20),
 
             // Description
-            const Text('Deskripsi Kompetisi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            const Text('Deskripsi Kompetisi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
             const SizedBox(height: 8),
             Text(
               competition.deskripsi,
@@ -122,20 +119,20 @@ class CompetitionDetailScreen extends ConsumerWidget {
 
             // Hadiah / Penghargaan
             if (competition.hadiah.isNotEmpty) ...[
-              const Text('Hadiah & Penghargaan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              const Text('Hadiah', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7).withOpacity(0.4),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.amber.shade300),
+                  border: Border.all(color: AppColors.divider),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.workspace_premium, color: Colors.amber, size: 24),
+                    const Icon(Icons.workspace_premium_outlined, color: AppColors.textSecondary, size: 22),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -151,7 +148,7 @@ class CompetitionDetailScreen extends ConsumerWidget {
 
             // Persyaratan
             if (competition.persyaratan.isNotEmpty) ...[
-              const Text('Persyaratan Peserta', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              const Text('Persyaratan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -212,7 +209,7 @@ class CompetitionDetailScreen extends ConsumerWidget {
           value,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: isHighlight ? AppColors.danger : AppColors.textPrimary,
           ),
         ),

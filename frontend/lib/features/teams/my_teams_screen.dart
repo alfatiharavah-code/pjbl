@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/member_slots.dart';
 import '../../core/widgets/status_badge.dart';
+import '../../models/team_invitation_model.dart';
+import '../../models/team_model.dart';
+import '../../models/team_request_model.dart';
 import '../../providers/app_providers.dart';
 import 'team_detail_screen.dart';
 import 'create_team_screen.dart';
@@ -15,15 +19,16 @@ class MyTeamsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(appDatabaseProvider).currentUser;
-    final myTeams = ref.watch(myTeamsProvider);
-    final pendingRequests = ref.watch(pendingRequestsForMyTeamsProvider);
-    final invitations = ref.watch(myInvitationsProvider);
+    final user = ref.watch(currentUserProvider);
+    final myTeamsAsync = ref.watch(myTeamsProvider);
+    final myTeams = myTeamsAsync.value ?? const <TeamModel>[];
+    final pendingRequests = ref.watch(pendingRequestsForMyTeamsProvider).value ?? const <TeamRequestModel>[];
+    final invitations = ref.watch(myInvitationsProvider).value ?? const <TeamInvitationModel>[];
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Tim Saya & Rekrutmen'),
+        title: const Text('Tim saya'),
         backgroundColor: Colors.white,
         actions: [
           IconButton(
@@ -38,7 +43,13 @@ class MyTeamsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          refreshTeamData(ref);
+          await ref.read(myTeamsProvider.future).catchError((_) => const <TeamModel>[]);
+        },
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
           // Quick shortcuts to Invites & Requests
@@ -70,13 +81,13 @@ class MyTeamsScreen extends ConsumerWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(10)),
-                                child: Text('${invitations.where((i) => i.isPending).length}', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                child: Text('${invitations.where((i) => i.isPending).length}', style: const TextStyle(color: Colors.white, fontSize: 11)),
                               ),
                           ],
                         ),
                         const SizedBox(height: 6),
-                        const Text('Undangan Masuk', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        Text('${invitations.length} total', style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                        const Text('Undangan Masuk', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+                        Text('${invitations.length} total', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
@@ -87,7 +98,12 @@ class MyTeamsScreen extends ConsumerWidget {
                 child: InkWell(
                   onTap: () {
                     if (myTeams.any((t) => t.isOwner(user?.uid ?? ''))) {
-                      final ownedTeam = myTeams.firstWhere((t) => t.isOwner(user?.uid ?? ''));
+                      // Open the team that has pending requests first.
+                      final ownedTeams = myTeams.where((t) => t.isOwner(user?.uid ?? '')).toList();
+                      final ownedTeam = ownedTeams.firstWhere(
+                        (t) => pendingRequests.any((r) => r.teamId == t.teamId),
+                        orElse: () => ownedTeams.first,
+                      );
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => TeamRequestsScreen(team: ownedTeam)),
@@ -116,13 +132,13 @@ class MyTeamsScreen extends ConsumerWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(10)),
-                                child: Text('${pendingRequests.length}', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                child: Text('${pendingRequests.length}', style: const TextStyle(color: Colors.white, fontSize: 11)),
                               ),
                           ],
                         ),
                         const SizedBox(height: 6),
-                        const Text('Permintaan Gabung', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        Text('${pendingRequests.length} menunggu', style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                        const Text('Permintaan Gabung', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+                        Text('${pendingRequests.length} menunggu', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                       ],
                     ),
                   ),
@@ -132,10 +148,23 @@ class MyTeamsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
 
-          const Text('Daftar Tim yang Diikuti', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          const Text('Daftar Tim yang Diikuti', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
 
-          if (myTeams.isEmpty)
+          if (myTeamsAsync.isLoading && !myTeamsAsync.hasValue)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (myTeamsAsync.hasError && !myTeamsAsync.hasValue)
+            EmptyStateWidget(
+              icon: Icons.cloud_off_rounded,
+              title: 'Gagal Memuat Tim',
+              message: myTeamsAsync.error.toString(),
+              buttonText: 'Coba Lagi',
+              onButtonPressed: () => ref.invalidate(myTeamsProvider),
+            )
+          else if (myTeams.isEmpty)
             EmptyStateWidget(
               icon: Icons.hub_outlined,
               title: 'Belum Tergabung dalam Tim',
@@ -170,31 +199,21 @@ class MyTeamsScreen extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(team.namaTim, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                  Text(team.namaTim, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                                   Text(team.namaLomba, style: const TextStyle(fontSize: 11, color: AppColors.primary)),
                                 ],
                               ),
                             ),
                             if (isLeader)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.amber.shade50,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: Colors.amber.shade300),
-                                ),
-                                child: const Text('Ketua', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.amber)),
-                              )
+                              const Text('Ketua', style: TextStyle(fontSize: 12, color: AppColors.textMuted))
                             else
-                              const StatusBadge(status: 'Anggota', fontSize: 10),
+                              const StatusBadge(status: 'Anggota', fontSize: 11),
                           ],
                         ),
                         const SizedBox(height: 10),
                         Row(
                           children: [
-                            const Icon(Icons.people_outline, size: 16, color: AppColors.textSecondary),
-                            const SizedBox(width: 4),
-                            Text('${team.currentMembersCount}/${team.maxMembers} Anggota', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                            MemberSlots(filled: team.currentMembersCount, max: team.maxMembers),
                             const Spacer(),
                             // Chat Button
                             IconButton(
@@ -226,6 +245,7 @@ class MyTeamsScreen extends ConsumerWidget {
               },
             ),
         ],
+      ),
       ),
     );
   }

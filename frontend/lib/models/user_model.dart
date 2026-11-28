@@ -253,4 +253,78 @@ class UserModel {
           : DateTime.now(),
     );
   }
+
+  /// Minimal user used when the API only returns an id.
+  factory UserModel.placeholder(String uid) => UserModel(
+        uid: uid,
+        npm: '',
+        nama: 'Mahasiswa',
+        email: '',
+        angkatan: '',
+        kelas: '',
+        createdAt: DateTime.now(),
+      );
+
+  /// Payload accepted by `PUT /profile`.
+  Map<String, dynamic> toProfilePayload() => {
+        'name': nama,
+        'bio': bio,
+        'github_url': github,
+        'linkedin_url': linkedin,
+        'avatar_url': fotoProfil,
+        'status_looking_team': isLookingForTeam,
+      };
+
+  /// Maps a user object returned by the Laravel API (`/auth/login`, `/auth/me`).
+  factory UserModel.fromApiJson(Map<String, dynamic> json) {
+    final rawSkills = json['skills'] as List<dynamic>? ?? const [];
+    final rawPortfolios = json['portfolios'] as List<dynamic>? ?? const [];
+    final rawCertificates = json['certificates'] as List<dynamic>? ?? const [];
+    final rawBookmarks = json['bookmarked_competitions'] as List<dynamic>? ?? const [];
+
+    return UserModel(
+      uid: json['id']?.toString() ?? '',
+      npm: json['npm']?.toString() ?? '',
+      nama: json['name']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      angkatan: json['angkatan']?.toString() ?? '',
+      kelas: json['kelas']?.toString() ?? '',
+      fotoProfil: json['avatar_url']?.toString(),
+      bio: json['bio']?.toString() ?? '',
+      skills: rawSkills
+          .whereType<Map>()
+          .map((s) => SkillItem.fromMap(Map<String, dynamic>.from(s)))
+          .toList(),
+      portfolio: rawPortfolios.whereType<Map>().map((p) {
+        return PortfolioProject(
+          id: p['id']?.toString() ?? '',
+          title: p['title']?.toString() ?? '',
+          description: p['description']?.toString() ?? '',
+          techStack: List<String>.from(p['tech_stack'] ?? const []),
+          projectUrl: p['project_url']?.toString(),
+          githubUrl: p['github_url']?.toString(),
+        );
+      }).toList(),
+      certificates: rawCertificates.whereType<Map>().map((c) {
+        return CertificateItem(
+          id: c['id']?.toString() ?? '',
+          title: c['title']?.toString() ?? '',
+          issuer: c['issuer']?.toString() ?? '',
+          issueDate: DateTime.tryParse(c['issue_date']?.toString() ?? '') ?? DateTime.now(),
+          credentialUrl: c['credential_url']?.toString(),
+        );
+      }).toList(),
+      github: json['github_url']?.toString(),
+      linkedin: json['linkedin_url']?.toString(),
+      role: json['role']?.toString() ?? 'user',
+      isVerified: json['is_verified'] == true,
+      isLookingForTeam: json['status_looking_team'] != false,
+      bookmarkedCompetitionIds: rawBookmarks
+          .whereType<Map>()
+          .map((b) => b['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList(),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
 }

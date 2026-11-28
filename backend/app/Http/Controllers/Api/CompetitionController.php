@@ -65,7 +65,7 @@ class CompetitionController extends Controller
             'organizer' => 'required|string|max:255',
             'description' => 'required|string',
             'category' => 'required|string',
-            'level' => 'required|in:Kampus,Nasional,Internasional',
+            'level' => 'required|in:Kampus,Regional,Nasional,Internasional',
             'start_date' => 'nullable|date',
             'deadline' => 'required|date',
             'event_date' => 'nullable|date',
@@ -78,6 +78,7 @@ class CompetitionController extends Controller
 
         $validated['created_by'] = $request->user()->id;
         $competition = Competition::create($validated);
+        $competition->notifyStudents();
 
         return response()->json([
             'success' => true,
@@ -101,7 +102,7 @@ class CompetitionController extends Controller
             'organizer' => 'sometimes|required|string|max:255',
             'description' => 'sometimes|required|string',
             'category' => 'sometimes|required|string',
-            'level' => 'sometimes|required|in:Kampus,Nasional,Internasional',
+            'level' => 'sometimes|required|in:Kampus,Regional,Nasional,Internasional',
             'start_date' => 'nullable|date',
             'deadline' => 'sometimes|required|date',
             'event_date' => 'nullable|date',

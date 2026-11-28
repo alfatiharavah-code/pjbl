@@ -1,129 +1,204 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/user_model.dart';
-import '../models/student_model.dart';
+
+import '../core/api/api_client.dart';
+import '../core/api/token_storage.dart';
+import '../models/chat_message_model.dart';
 import '../models/competition_model.dart';
+import '../models/notification_model.dart';
+import '../models/team_invitation_model.dart';
 import '../models/team_model.dart';
 import '../models/team_request_model.dart';
-import '../models/team_invitation_model.dart';
-import '../models/notification_model.dart';
-import '../models/chat_message_model.dart';
-import '../services/app_database.dart';
+import '../models/user_model.dart';
+import '../services/auth_service.dart';
+import '../services/competition_service.dart';
+import '../services/notification_service.dart';
+import '../services/profile_service.dart';
+import '../services/recruitment_service.dart';
+import '../services/session_store.dart';
+import '../services/team_service.dart';
 
-final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  return AppDatabase.instance;
+// =============================================================================
+// Session
+// =============================================================================
+
+/// The signed-in student. `null` when logged out.
+class SessionNotifier extends Notifier<UserModel?> implements SessionStore {
+  @override
+  UserModel? build() => null;
+
+  @override
+  UserModel? get currentUser => state;
+
+  @override
+  void setCurrentUser(UserModel? user) => state = user;
+}
+
+final currentUserProvider = NotifierProvider<SessionNotifier, UserModel?>(SessionNotifier.new);
+
+/// Rebuilds data providers whenever a different user signs in/out.
+final _sessionUidProvider = Provider<String?>((ref) => ref.watch(currentUserProvider.select((u) => u?.uid)));
+
+// =============================================================================
+// Infrastructure & services
+// =============================================================================
+
+final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
+
+final tokenStorageProvider = Provider<TokenStorage>((ref) => TokenStorage());
+
+final authServiceProvider = Provider<AuthService>((ref) {
+  return AuthService(
+    session: ref.read(currentUserProvider.notifier),
+    api: ref.watch(apiClientProvider),
+    storage: ref.watch(tokenStorageProvider),
+  );
 });
 
-// Current Authenticated User Provider
-final currentUserProvider = StreamProvider<UserModel?>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.currentUserStream;
+final competitionServiceProvider = Provider<CompetitionService>((ref) {
+  return CompetitionService(
+    api: ref.watch(apiClientProvider),
+    session: ref.read(currentUserProvider.notifier),
+  );
 });
 
-// All TRPL Master Students Provider
-final allStudentsProvider = StreamProvider<List<StudentModel>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.studentsStream;
+final teamServiceProvider = Provider<TeamService>((ref) => TeamService(api: ref.watch(apiClientProvider)));
+
+final recruitmentServiceProvider = Provider<RecruitmentService>((ref) {
+  return RecruitmentService(api: ref.watch(apiClientProvider));
 });
 
-// All Registered TRPL Users / Profiles Provider
-final allUsersProvider = StreamProvider<List<UserModel>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.usersStream;
+final profileServiceProvider = Provider<ProfileService>((ref) {
+  return ProfileService(
+    api: ref.watch(apiClientProvider),
+    session: ref.read(currentUserProvider.notifier),
+  );
 });
 
-// Competitions Provider
-final allCompetitionsProvider = StreamProvider<List<CompetitionModel>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.competitionsStream;
+final notificationServiceProvider = Provider<NotificationService>((ref) {
+  return NotificationService(api: ref.watch(apiClientProvider));
 });
 
-// Teams Provider
-final allTeamsProvider = StreamProvider<List<TeamModel>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.teamsStream;
+final chatServiceProvider = Provider<ChatService>((ref) => ChatService(api: ref.watch(apiClientProvider)));
+
+// =============================================================================
+// Competitions
+// =============================================================================
+
+final allCompetitionsProvider = FutureProvider<List<CompetitionModel>>((ref) {
+  ref.watch(_sessionUidProvider);
+  return ref.watch(competitionServiceProvider).fetchAll();
 });
 
-// Requests Provider
-final allRequestsProvider = StreamProvider<List<TeamRequestModel>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.requestsStream;
+final bookmarkedCompetitionsProvider = FutureProvider<List<CompetitionModel>>((ref) {
+  if (ref.watch(_sessionUidProvider) == null) return const <CompetitionModel>[];
+  return ref.watch(competitionServiceProvider).fetchBookmarks();
 });
 
-// Invitations Provider
-final allInvitationsProvider = StreamProvider<List<TeamInvitationModel>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.invitationsStream;
+// =============================================================================
+// Teams
+// =============================================================================
+
+final allTeamsProvider = FutureProvider<List<TeamModel>>((ref) {
+  ref.watch(_sessionUidProvider);
+  return ref.watch(teamServiceProvider).fetchAll();
 });
 
-// Notifications Provider
-final allNotificationsProvider = StreamProvider<List<NotificationModel>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.notificationsStream;
+final teamDetailProvider = FutureProvider.family<TeamModel, String>((ref, teamId) {
+  return ref.watch(teamServiceProvider).fetchOne(teamId);
 });
 
-// Unread Notifications Count for current user
+/// Teams the current user leads or has joined.
+final myTeamsProvider = FutureProvider<List<TeamModel>>((ref) {
+  if (ref.watch(_sessionUidProvider) == null) return const <TeamModel>[];
+  return ref.watch(teamServiceProvider).fetchMine();
+});
+
+// =============================================================================
+// Students directory
+// =============================================================================
+
+/// Registered TRPL students (excluding admins), visible to signed-in users.
+final allUsersProvider = FutureProvider<List<UserModel>>((ref) {
+  if (ref.watch(_sessionUidProvider) == null) return const <UserModel>[];
+  return ref.watch(profileServiceProvider).fetchStudents();
+});
+
+final studentDetailProvider = FutureProvider.family<UserModel, String>((ref, userId) {
+  return ref.watch(profileServiceProvider).fetchStudent(userId);
+});
+
+// =============================================================================
+// Recruitment
+// =============================================================================
+
+final teamRequestsProvider = FutureProvider.family<List<TeamRequestModel>, String>((ref, teamId) {
+  return ref.watch(recruitmentServiceProvider).fetchTeamRequests(teamId);
+});
+
+/// Pending join requests across every team the current user leads.
+final pendingRequestsForMyTeamsProvider = FutureProvider<List<TeamRequestModel>>((ref) async {
+  if (ref.watch(_sessionUidProvider) == null) return const <TeamRequestModel>[];
+  final requests = await ref.watch(recruitmentServiceProvider).fetchRequestsForMyTeams();
+  return requests.where((r) => r.isPending).toList();
+});
+
+final myInvitationsProvider = FutureProvider<List<TeamInvitationModel>>((ref) {
+  if (ref.watch(_sessionUidProvider) == null) return const <TeamInvitationModel>[];
+  return ref.watch(recruitmentServiceProvider).fetchMyInvitations();
+});
+
+// =============================================================================
+// Notifications & chat
+// =============================================================================
+
+final allNotificationsProvider = FutureProvider<List<NotificationModel>>((ref) {
+  if (ref.watch(_sessionUidProvider) == null) return const <NotificationModel>[];
+  return ref.watch(notificationServiceProvider).fetchAll();
+});
+
 final unreadNotificationsCountProvider = Provider<int>((ref) {
-  final userAsync = ref.watch(currentUserProvider);
-  final notifsAsync = ref.watch(allNotificationsProvider);
-
-  final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
-  if (user == null) return 0;
-
-  final notifs = notifsAsync.value ?? ref.watch(appDatabaseProvider).allNotifications;
-  return notifs.where((n) => n.receiverId == user.uid && !n.isRead).length;
+  final notifs = ref.watch(allNotificationsProvider).value ?? const <NotificationModel>[];
+  return notifs.where((n) => !n.isRead).length;
 });
 
-// My Teams (Owner or Member)
-final myTeamsProvider = Provider<List<TeamModel>>((ref) {
-  final userAsync = ref.watch(currentUserProvider);
-  final teamsAsync = ref.watch(allTeamsProvider);
+/// Team chat messages, refreshed every few seconds while the chat is open.
+final teamChatMessagesProvider =
+    StreamProvider.autoDispose.family<List<ChatMessageModel>, String>((ref, teamId) async* {
+  final service = ref.watch(chatServiceProvider);
+  var first = true;
 
-  final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
-  if (user == null) return [];
-
-  final teams = teamsAsync.value ?? ref.watch(appDatabaseProvider).allTeams;
-  return teams.where((t) => t.isMember(user.uid)).toList();
+  while (true) {
+    try {
+      yield await service.fetchMessages(teamId);
+    } catch (e) {
+      if (first) rethrow;
+    }
+    first = false;
+    await Future<void>.delayed(const Duration(seconds: 4));
+  }
 });
 
-// Bookmarked Competitions
-final bookmarkedCompetitionsProvider = Provider<List<CompetitionModel>>((ref) {
-  final userAsync = ref.watch(currentUserProvider);
-  final compsAsync = ref.watch(allCompetitionsProvider);
+// =============================================================================
+// Refresh helpers
+// =============================================================================
 
-  final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
-  if (user == null) return [];
+/// Reloads everything related to teams and recruitment after a mutation.
+void refreshTeamData(WidgetRef ref) {
+  ref.invalidate(allTeamsProvider);
+  ref.invalidate(myTeamsProvider);
+  ref.invalidate(teamDetailProvider);
+  ref.invalidate(teamRequestsProvider);
+  ref.invalidate(pendingRequestsForMyTeamsProvider);
+  ref.invalidate(myInvitationsProvider);
+  ref.invalidate(allNotificationsProvider);
+}
 
-  final comps = compsAsync.value ?? ref.watch(appDatabaseProvider).allCompetitions;
-  return comps.where((c) => user.bookmarkedCompetitionIds.contains(c.competitionId)).toList();
-});
-
-// Chat Messages Provider for specific team
-final teamChatMessagesProvider = StreamProvider.family<List<ChatMessageModel>, String>((ref, teamId) {
-  final db = ref.watch(appDatabaseProvider);
-  return db.chatStream.map((messages) => messages.where((m) => m.chatId == teamId).toList()
-    ..sort((a, b) => a.createdAt.compareTo(b.createdAt)));
-});
-
-// Pending Requests Received for My Owned Teams
-final pendingRequestsForMyTeamsProvider = Provider<List<TeamRequestModel>>((ref) {
-  final userAsync = ref.watch(currentUserProvider);
-  final requestsAsync = ref.watch(allRequestsProvider);
-
-  final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
-  if (user == null) return [];
-
-  final requests = requestsAsync.value ?? ref.watch(appDatabaseProvider).allRequests;
-  return requests.where((r) => r.ownerId == user.uid && r.isPending).toList();
-});
-
-// Invitations Received for Me
-final myInvitationsProvider = Provider<List<TeamInvitationModel>>((ref) {
-  final userAsync = ref.watch(currentUserProvider);
-  final invitesAsync = ref.watch(allInvitationsProvider);
-
-  final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
-  if (user == null) return [];
-
-  final invites = invitesAsync.value ?? ref.watch(appDatabaseProvider).allInvitations;
-  return invites.where((i) => i.receiverId == user.uid).toList();
-});
+/// Reloads every remote list (pull-to-refresh on the dashboard).
+void refreshAllData(WidgetRef ref) {
+  refreshTeamData(ref);
+  ref.invalidate(allCompetitionsProvider);
+  ref.invalidate(bookmarkedCompetitionsProvider);
+  ref.invalidate(allUsersProvider);
+}

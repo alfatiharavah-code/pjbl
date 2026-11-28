@@ -4,6 +4,8 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/app_avatar.dart';
 import '../../core/widgets/custom_button.dart';
+import '../../core/widgets/member_slots.dart';
+import '../../core/widgets/skill_chip.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../models/team_model.dart';
 import '../../providers/app_providers.dart';
@@ -18,26 +20,68 @@ class TeamDetailScreen extends ConsumerWidget {
 
   const TeamDetailScreen({super.key, required this.team});
 
+  Future<void> _runAction(
+    BuildContext context,
+    WidgetRef ref,
+    Future<void> Function() action,
+    String successMessage,
+  ) async {
+    try {
+      await action();
+      refreshTeamData(ref);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(successMessage)));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _confirmAndDelete(BuildContext context, WidgetRef ref, TeamModel team) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus tim?'),
+        content: Text('Tim ${team.namaTim} beserta chat dan riwayat rekrutmennya akan dihapus permanen.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus', style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref.read(teamServiceProvider).delete(team.teamId);
+      refreshTeamData(ref);
+      if (!context.mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Tim ${team.namaTim} dihapus.')));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Watch reactive teams to reflect member additions immediately
-    final teamsAsync = ref.watch(allTeamsProvider);
-    final currentTeam = (teamsAsync.value ?? ref.watch(appDatabaseProvider).allTeams)
-        .firstWhere((t) => t.teamId == team.teamId, orElse: () => team);
+    // Fresh data from the API; fall back to the team passed in while loading.
+    final currentTeam = ref.watch(teamDetailProvider(team.teamId)).value ?? team;
 
-    final userAsync = ref.watch(currentUserProvider);
-    final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
-    final allUsers = ref.watch(appDatabaseProvider).allUsers;
+    final user = ref.watch(currentUserProvider);
 
     final isOwner = currentTeam.isOwner(user?.uid ?? '');
     final isMember = currentTeam.isMember(user?.uid ?? '');
 
-    final members = allUsers.where((u) => currentTeam.memberIds.contains(u.uid)).toList();
+    final members = currentTeam.members.map((m) => m.user).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(currentTeam.namaTim),
+        title: const Text('Detail tim'),
         backgroundColor: Colors.white,
         actions: [
           if (isOwner)
@@ -54,18 +98,34 @@ class TeamDetailScreen extends ConsumerWidget {
                     MaterialPageRoute(builder: (_) => TeamRequestsScreen(team: currentTeam)),
                   );
                 } else if (val == 'close') {
-                  ref.read(appDatabaseProvider).updateTeam(
-                    currentTeam.copyWith(status: AppConstants.teamStatusClosed),
+                  _runAction(
+                    context,
+                    ref,
+                    () => ref.read(teamServiceProvider).updateStatus(currentTeam.teamId, AppConstants.teamStatusClosed),
+                    'Perekrutan tim ditutup.',
                   );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Perekrutan tim ditutup.')),
+                } else if (val == 'open') {
+                  _runAction(
+                    context,
+                    ref,
+                    () => ref.read(teamServiceProvider).updateStatus(currentTeam.teamId, AppConstants.teamStatusSearching),
+                    'Perekrutan tim dibuka kembali.',
                   );
+                } else if (val == 'delete') {
+                  _confirmAndDelete(context, ref, currentTeam);
                 }
               },
               itemBuilder: (ctx) => [
-                const PopupMenuItem(value: 'requests', child: Text('Calon Anggota (Permintaan)')),
-                const PopupMenuItem(value: 'edit', child: Text('Edit Informasi Tim')),
-                const PopupMenuItem(value: 'close', child: Text('Tutup Perekrutan')),
+                const PopupMenuItem(value: 'requests', child: Text('Permintaan bergabung')),
+                const PopupMenuItem(value: 'edit', child: Text('Edit informasi tim')),
+                if (currentTeam.status == AppConstants.teamStatusClosed)
+                  const PopupMenuItem(value: 'open', child: Text('Buka kembali perekrutan'))
+                else
+                  const PopupMenuItem(value: 'close', child: Text('Tutup perekrutan')),
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: Text('Hapus tim', style: TextStyle(color: AppColors.danger)),
+                ),
               ],
             ),
         ],
@@ -75,171 +135,102 @@ class TeamDetailScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Status and Category
+            Text(
+              currentTeam.namaTim,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.textPrimary, height: 1.2),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${currentTeam.namaLomba} · ${currentTeam.kategori}',
+              style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 StatusBadge(status: currentTeam.status),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySurface,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    currentTeam.kategori,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
-                  ),
-                ),
+                const SizedBox(width: 16),
+                MemberSlots(filled: currentTeam.currentMembersCount, max: currentTeam.maxMembers),
               ],
             ),
-            const SizedBox(height: 12),
-
-            // Team Name & Competition
-            Text(
-              currentTeam.namaTim,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.emoji_events_outlined, size: 16, color: AppColors.primary),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    currentTeam.namaLomba,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
 
             // Chat access for approved members
             if (isMember) ...[
-              InkWell(
-                onTap: () {
-                  Navigator.push(
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  leading: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.primary),
+                  title: const Text('Chat tim'),
+                  subtitle: const Text('Diskusi dan koordinasi lomba bersama anggota'),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                  onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => TeamChatScreen(team: currentTeam)),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    gradient: AppColors.primaryGradient,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.chat_bubble_outline_rounded, color: Colors.white),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Ruang Chat Anggota Tim',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                            ),
-                            Text(
-                              'Diskusi strategi dan koordinasi lomba bersama tim',
-                              style: TextStyle(color: Colors.white70, fontSize: 11),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
-                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
             ],
 
-            // Leader actions banner
+            // Leader shortcut
             if (isOwner) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.green.shade200),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.shield_outlined, color: AppColors.success, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Anda adalah Ketua Tim ini. Kelola anggota dan tinjau permintaan.', style: TextStyle(fontSize: 12, color: Colors.green)),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => TeamRequestsScreen(team: currentTeam)),
-                        );
-                      },
-                      child: const Text('Permintaan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  leading: const Icon(Icons.inbox_outlined, color: AppColors.textSecondary),
+                  title: const Text('Permintaan bergabung'),
+                  subtitle: const Text('Kamu ketua tim ini'),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => TeamRequestsScreen(team: currentTeam)),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
             ],
+            const SizedBox(height: 12),
 
             // Team Description
-            const Text('Deskripsi Tim', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            const Text('Tentang tim', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
             const SizedBox(height: 8),
             Text(currentTeam.deskripsi, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.5)),
             const SizedBox(height: 18),
 
             // Concept / Goals
             if (currentTeam.tujuanTim.isNotEmpty) ...[
-              const Text('Tujuan Tim', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              const Text('Target', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
               const SizedBox(height: 6),
               Text(currentTeam.tujuanTim, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
               const SizedBox(height: 16),
             ],
 
             if (currentTeam.ideKonsep.isNotEmpty) ...[
-              const Text('Ide / Konsep Proyek', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              const Text('Konsep proyek', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
               const SizedBox(height: 6),
               Text(currentTeam.ideKonsep, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
               const SizedBox(height: 16),
             ],
 
             // Roles Needed
-            const Text('Role yang Dibutuhkan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const Text('Role dibutuhkan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: currentTeam.rolesNeeded.map((r) => Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySurface,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(r, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
-              )).toList(),
+              children: [for (final r in currentTeam.rolesNeeded) SkillChip(label: r, highlighted: true)],
             ),
             const SizedBox(height: 16),
 
             // Skills Needed
-            const Text('Skill Spesifik yang Dicari', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const Text('Skill dicari', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: currentTeam.skillsNeeded.map((s) => Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(s, style: const TextStyle(fontSize: 11, color: AppColors.textPrimary)),
-              )).toList(),
+              children: [for (final skill in currentTeam.skillsNeeded) SkillChip(label: skill)],
             ),
             const SizedBox(height: 24),
 
@@ -248,13 +239,13 @@ class TeamDetailScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Anggota Tim (${currentTeam.currentMembersCount}/${currentTeam.maxMembers})',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  'Anggota',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                 ),
                 if (isOwner && !currentTeam.isFull)
                   TextButton.icon(
                     icon: const Icon(Icons.person_add, size: 16),
-                    label: const Text('Undang Mahasiswa'),
+                    label: const Text('Undang'),
                     onPressed: () {
                       Navigator.push(
                         context,
@@ -278,28 +269,23 @@ class TeamDetailScreen extends ConsumerWidget {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     leading: AppAvatar(name: m.nama, imageUrl: m.fotoProfil, radius: 20),
-                    title: Text(m.nama, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    subtitle: Text('${m.npm} • TRPL ${m.angkatan}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                    title: Text(m.nama, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                    subtitle: Text('${m.npm} · TRPL ${m.angkatan}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (isTeamLeader)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.amber.shade50,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.amber.shade300),
-                            ),
-                            child: const Text('Ketua Tim', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.amber)),
-                          )
+                          const Text('Ketua Tim', style: TextStyle(fontSize: 12, color: AppColors.textMuted))
                         else if (isOwner)
                           IconButton(
                             icon: const Icon(Icons.person_remove_outlined, color: AppColors.danger, size: 18),
                             tooltip: 'Hapus Anggota',
-                            onPressed: () {
-                              ref.read(appDatabaseProvider).removeTeamMember(currentTeam.teamId, m.uid);
-                            },
+                            onPressed: () => _runAction(
+                              context,
+                              ref,
+                              () => ref.read(teamServiceProvider).removeMember(currentTeam.teamId, m.uid),
+                              '${m.nama} dikeluarkan dari tim.',
+                            ),
                           ),
                       ],
                     ),
@@ -309,10 +295,29 @@ class TeamDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
 
+            // Leave team (members other than the leader)
+            if (isMember && !isOwner)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.logout_rounded, size: 18),
+                label: const Text('Keluar dari tim'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.danger,
+                  side: const BorderSide(color: AppColors.danger),
+                  minimumSize: const Size.fromHeight(46),
+                ),
+                onPressed: () => _runAction(
+                  context,
+                  ref,
+                  () => ref.read(teamServiceProvider).leave(currentTeam.teamId),
+                  'Anda telah keluar dari tim ${currentTeam.namaTim}.',
+                ),
+              ),
+
             // Join Team CTA (for non-members)
-            if (!isMember && !currentTeam.isFull)
+            if (!isMember && currentTeam.isRecruiting)
               CustomButton(
-                text: 'Ajukan Permintaan Bergabung ke Tim',
+                width: double.infinity,
+                text: 'Ajukan bergabung',
                 icon: Icons.person_add_alt_1_rounded,
                 onPressed: () {
                   showDialog(

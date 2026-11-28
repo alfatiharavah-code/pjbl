@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/app_formatters.dart';
 import '../../core/widgets/app_avatar.dart';
+import '../../models/chat_message_model.dart';
 import '../../models/team_model.dart';
 import '../../providers/app_providers.dart';
 
@@ -26,25 +27,25 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     super.dispose();
   }
 
-  void _sendMessage() {
+  bool _isSending = false;
+
+  Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _isSending) return;
 
-    final user = ref.read(appDatabaseProvider).currentUser;
-    if (user == null) return;
-
-    final isLeader = widget.team.isOwner(user.uid);
-
-    ref.read(appDatabaseProvider).sendChatMessage(
-      chatId: widget.team.teamId,
-      senderId: user.uid,
-      senderName: user.nama,
-      senderAvatar: user.fotoProfil,
-      senderRole: isLeader ? 'Team Leader' : 'Anggota',
-      message: text,
-    );
-
-    _messageController.clear();
+    setState(() => _isSending = true);
+    try {
+      await ref.read(chatServiceProvider).send(widget.team.teamId, text);
+      _messageController.clear();
+      ref.invalidate(teamChatMessagesProvider(widget.team.teamId));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _isSending = false);
+    }
 
     Future.delayed(const Duration(milliseconds: 100), () {
       if (_scrollController.hasClients) {
@@ -60,20 +61,20 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   @override
   Widget build(BuildContext context) {
     final messagesAsync = ref.watch(teamChatMessagesProvider(widget.team.teamId));
-    final messages = messagesAsync.value ?? ref.watch(appDatabaseProvider).getMessagesForTeam(widget.team.teamId);
-    final currentUser = ref.watch(appDatabaseProvider).currentUser;
-    final allUsers = ref.watch(appDatabaseProvider).allUsers;
-    final members = allUsers.where((u) => widget.team.memberIds.contains(u.uid)).toList();
+    final messages = messagesAsync.value ?? const <ChatMessageModel>[];
+    final currentUser = ref.watch(currentUserProvider);
+    final team = ref.watch(teamDetailProvider(widget.team.teamId)).value ?? widget.team;
+    final members = team.members.map((m) => m.user).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: AppColors.raised,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.team.namaTim, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(widget.team.namaTim, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             Text(
-              '${widget.team.currentMembersCount} Anggota • ${widget.team.namaLomba}',
+              '${widget.team.currentMembersCount} Anggota · ${widget.team.namaLomba}',
               style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
           ],
@@ -95,18 +96,14 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Anggota Tim ${widget.team.namaTim}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      Text('Anggota Tim ${widget.team.namaTim}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 12),
                       ...members.map((m) => ListTile(
                         leading: AppAvatar(name: m.nama, imageUrl: m.fotoProfil, radius: 18),
-                        title: Text(m.nama, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: Text('${m.npm} • TRPL ${m.angkatan}', style: const TextStyle(fontSize: 11)),
+                        title: Text(m.nama, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        subtitle: Text('${m.npm} · TRPL ${m.angkatan}', style: const TextStyle(fontSize: 11)),
                         trailing: m.uid == widget.team.ownerId
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
-                                child: const Text('Ketua Tim', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.amber)),
-                              )
+                            ? const Text('Ketua Tim', style: TextStyle(fontSize: 12, color: AppColors.textMuted))
                             : null,
                       )),
                     ],
@@ -139,9 +136,22 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
           // Message bubbles
           Expanded(
-            child: messages.isEmpty
+            child: messagesAsync.isLoading && messages.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : messagesAsync.hasError && messages.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        messagesAsync.error.toString(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.textMuted),
+                      ),
+                    ),
+                  )
+                : messages.isEmpty
                 ? const Center(
-                    child: Text('Belum ada pesan. Mulai sapa tim Anda!', style: TextStyle(color: AppColors.textMuted)),
+                    child: Text('Belum ada pesan. Mulai sapa tim Anda', style: TextStyle(color: AppColors.textMuted)),
                   )
                 : ListView.builder(
                     controller: _scrollController,
@@ -150,24 +160,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                     itemBuilder: (context, index) {
                       final msg = messages[index];
                       final isMe = msg.senderId == currentUser?.uid;
-                      final isSystem = msg.senderId == 'system';
-
-                      if (isSystem) {
-                        return Center(
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(vertical: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.06),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              msg.message,
-                              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                            ),
-                          ),
-                        );
-                      }
+                      final senderRole = team.isOwner(msg.senderId) ? 'Ketua Tim' : team.roleOf(msg.senderId);
 
                       return Align(
                         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -195,7 +188,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withOpacity(0.03),
+                                        color: Colors.black.withValues(alpha: 0.03),
                                         blurRadius: 4,
                                         offset: const Offset(0, 2),
                                       ),
@@ -206,10 +199,10 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                     children: [
                                       if (!isMe) ...[
                                         Text(
-                                          '${msg.senderName} (${msg.senderRole})',
+                                          '${msg.senderName} ($senderRole)',
                                           style: const TextStyle(
                                             fontSize: 11,
-                                            fontWeight: FontWeight.bold,
+                                            fontWeight: FontWeight.w600,
                                             color: AppColors.primary,
                                           ),
                                         ),
@@ -226,7 +219,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                       Text(
                                         AppFormatters.formatTime(msg.createdAt),
                                         style: TextStyle(
-                                          fontSize: 9,
+                                          fontSize: 11,
                                           color: isMe ? Colors.white70 : AppColors.textMuted,
                                         ),
                                       ),
@@ -253,7 +246,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                     controller: _messageController,
                     onSubmitted: (_) => _sendMessage(),
                     decoration: InputDecoration(
-                      hintText: 'Tulis pesan untuk tim...',
+                      hintText: 'Tulis pesan untuk tim',
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24),
@@ -272,7 +265,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                   radius: 22,
                   child: IconButton(
                     icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
-                    onPressed: _sendMessage,
+                    onPressed: _isSending ? null : _sendMessage,
                   ),
                 ),
               ],

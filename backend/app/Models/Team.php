@@ -13,6 +13,7 @@ class Team extends Model
         'leader_id',
         'competition_id',
         'competition_name',
+        'category',
         'name',
         'description',
         'target_goal',
@@ -69,5 +70,34 @@ class Team extends Model
     public function messages()
     {
         return $this->hasMany(TeamMessage::class)->with('user');
+    }
+
+    /**
+     * Recalculate the recruitment status after the member count changes.
+     * Manually closed / finished teams keep their status.
+     */
+    public function refreshRecruitmentStatus(): void
+    {
+        if (in_array($this->status, ['Tidak menerima anggota lagi', 'Lomba selesai'], true)) {
+            return;
+        }
+
+        $count = $this->members()->count();
+
+        $status = match (true) {
+            $count >= $this->max_members => 'Tim lengkap',
+            $count === $this->max_members - 1 => 'Anggota hampir lengkap',
+            default => 'Mencari anggota',
+        };
+
+        if ($status !== $this->status) {
+            $this->update(['status' => $status]);
+        }
+    }
+
+    public function isAcceptingMembers(): bool
+    {
+        return !in_array($this->status, ['Tim lengkap', 'Tidak menerima anggota lagi', 'Lomba selesai'], true)
+            && $this->members()->count() < $this->max_members;
     }
 }

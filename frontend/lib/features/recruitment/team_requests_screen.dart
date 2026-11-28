@@ -6,6 +6,7 @@ import '../../core/widgets/app_avatar.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../models/team_model.dart';
+import '../../models/team_request_model.dart';
 import '../../providers/app_providers.dart';
 import '../students/student_detail_screen.dart';
 
@@ -14,20 +15,42 @@ class TeamRequestsScreen extends ConsumerWidget {
 
   const TeamRequestsScreen({super.key, required this.team});
 
+  Future<void> _respond(BuildContext context, WidgetRef ref, TeamRequestModel req, bool accept) async {
+    try {
+      final message = await ref.read(recruitmentServiceProvider).respondToRequest(req.requestId, accept: accept);
+      refreshTeamData(ref);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: accept ? AppColors.success : null),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final requestsAsync = ref.watch(allRequestsProvider);
-    final allRequests = requestsAsync.value ?? ref.watch(appDatabaseProvider).allRequests;
-    final teamRequests = allRequests.where((r) => r.teamId == team.teamId).toList();
-    final allUsers = ref.watch(appDatabaseProvider).allUsers;
+    final requestsAsync = ref.watch(teamRequestsProvider(team.teamId));
+    final teamRequests = requestsAsync.value ?? const <TeamRequestModel>[];
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('Permintaan Bergabung (${team.namaTim})'),
+        title: Text('Permintaan bergabung'),
         backgroundColor: Colors.white,
       ),
-      body: teamRequests.isEmpty
+      body: requestsAsync.isLoading && !requestsAsync.hasValue
+          ? const Center(child: CircularProgressIndicator())
+          : requestsAsync.hasError && !requestsAsync.hasValue
+          ? EmptyStateWidget(
+              icon: Icons.cloud_off_rounded,
+              title: 'Gagal Memuat Permintaan',
+              message: requestsAsync.error.toString(),
+              buttonText: 'Coba Lagi',
+              onButtonPressed: () => ref.invalidate(teamRequestsProvider(team.teamId)),
+            )
+          : teamRequests.isEmpty
           ? const EmptyStateWidget(
               icon: Icons.inbox_outlined,
               title: 'Belum Ada Permintaan',
@@ -38,10 +61,7 @@ class TeamRequestsScreen extends ConsumerWidget {
               itemCount: teamRequests.length,
               itemBuilder: (context, index) {
                 final req = teamRequests[index];
-                final studentUser = allUsers.firstWhere(
-                  (u) => u.uid == req.userId,
-                  orElse: () => allUsers.first,
-                );
+                final studentUser = req.applicant;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 14),
@@ -58,8 +78,8 @@ class TeamRequestsScreen extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(req.userName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                                  Text('${req.userNpm} • TRPL ${req.userAngkatan}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                                  Text(req.userName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                                  Text('${req.userNpm} · TRPL ${req.userAngkatan}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                                 ],
                               ),
                             ),
@@ -76,7 +96,7 @@ class TeamRequestsScreen extends ConsumerWidget {
                           ),
                           child: Text(
                             'Melamar sebagai: ${req.userRole}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -89,7 +109,7 @@ class TeamRequestsScreen extends ConsumerWidget {
 
                         Text(
                           'Diajukan: ${AppFormatters.timeAgo(req.createdAt)}',
-                          style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                         ),
                         const SizedBox(height: 12),
                         const Divider(height: 1),
@@ -97,16 +117,17 @@ class TeamRequestsScreen extends ConsumerWidget {
 
                         Row(
                           children: [
-                            TextButton.icon(
-                              icon: const Icon(Icons.person_search, size: 16),
-                              label: const Text('Lihat Profil', style: TextStyle(fontSize: 12)),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => StudentDetailScreen(student: studentUser)),
-                                );
-                              },
-                            ),
+                            if (studentUser != null)
+                              TextButton.icon(
+                                icon: const Icon(Icons.person_search, size: 16),
+                                label: const Text('Lihat Profil', style: TextStyle(fontSize: 12)),
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => StudentDetailScreen(student: studentUser)),
+                                  );
+                                },
+                              ),
                             const Spacer(),
 
                             if (req.isPending) ...[
@@ -116,9 +137,7 @@ class TeamRequestsScreen extends ConsumerWidget {
                                   side: const BorderSide(color: AppColors.danger),
                                   visualDensity: VisualDensity.compact,
                                 ),
-                                onPressed: () {
-                                  ref.read(appDatabaseProvider).respondJoinRequest(req.requestId, false);
-                                },
+                                onPressed: () => _respond(context, ref, req, false),
                                 child: const Text('Tolak'),
                               ),
                               const SizedBox(width: 8),
@@ -127,9 +146,7 @@ class TeamRequestsScreen extends ConsumerWidget {
                                   backgroundColor: AppColors.success,
                                   visualDensity: VisualDensity.compact,
                                 ),
-                                onPressed: () {
-                                  ref.read(appDatabaseProvider).respondJoinRequest(req.requestId, true);
-                                },
+                                onPressed: () => _respond(context, ref, req, true),
                                 child: const Text('Terima'),
                               ),
                             ],

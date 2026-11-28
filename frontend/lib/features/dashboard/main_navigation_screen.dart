@@ -31,8 +31,6 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userAsync = ref.watch(currentUserProvider);
-    final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
     final unreadNotifs = ref.watch(unreadNotificationsCountProvider);
 
     final screens = [
@@ -53,7 +51,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withValues(alpha: 0.06),
               blurRadius: 10,
               offset: const Offset(0, -3),
             ),
@@ -86,7 +84,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                 isLabelVisible: unreadNotifs > 0,
                 label: Text(
                   unreadNotifs.toString(),
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                 ),
                 backgroundColor: AppColors.danger,
                 child: const Icon(Icons.notifications_none_rounded),
@@ -95,7 +93,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                 isLabelVisible: unreadNotifs > 0,
                 label: Text(
                   unreadNotifs.toString(),
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                 ),
                 backgroundColor: AppColors.danger,
                 child: const Icon(Icons.notifications_rounded, color: AppColors.primary),
@@ -105,7 +103,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
             NavigationDestination(
               icon: const Icon(Icons.person_outline_rounded),
               selectedIcon: const Icon(Icons.person_rounded, color: AppColors.primary),
-              label: user?.isAdmin == true ? 'Profil & Admin' : 'Profil',
+              label: 'Profil',
             ),
           ],
         ),

@@ -46,13 +46,24 @@ class _ManageSkillsScreenState extends ConsumerState<ManageSkillsScreen> {
     });
   }
 
+  bool _isSaving = false;
+
   Future<void> _saveAllSkills() async {
-    final updated = widget.user.copyWith(skills: _skills);
-    await ref.read(appDatabaseProvider).updateUserProfile(updated);
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+
+    try {
+      await ref.read(profileServiceProvider).syncSkills(_skills);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
+    }
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Daftar skill berhasil disimpan!'), backgroundColor: AppColors.success),
+      const SnackBar(content: Text('Daftar skill berhasil disimpan'), backgroundColor: AppColors.success),
     );
     Navigator.pop(context);
   }
@@ -62,7 +73,7 @@ class _ManageSkillsScreenState extends ConsumerState<ManageSkillsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Kelola Skill Mahasiswa'),
+        title: const Text('Kelola skill'),
         backgroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
@@ -81,7 +92,7 @@ class _ManageSkillsScreenState extends ConsumerState<ManageSkillsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Tambah Skill Baru', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  const Text('Tambah Skill Baru', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   const SizedBox(height: 12),
                   const Text('Pilih Skill / Teknologi TRPL', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                   const SizedBox(height: 6),
@@ -112,7 +123,7 @@ class _ManageSkillsScreenState extends ConsumerState<ManageSkillsScreen> {
             const SizedBox(height: 24),
 
             // Current Skills List
-            Text('Skill Anda (${_skills.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('Skill Anda (${_skills.length})', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
             const SizedBox(height: 10),
 
             if (_skills.isEmpty)
@@ -130,7 +141,7 @@ class _ManageSkillsScreenState extends ConsumerState<ManageSkillsScreen> {
                   return Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
-                      title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

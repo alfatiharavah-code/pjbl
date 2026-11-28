@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/member_slots.dart';
+import '../../core/widgets/skill_chip.dart';
 import '../../core/widgets/status_badge.dart';
+import '../../models/team_model.dart';
 import '../../providers/app_providers.dart';
 import 'team_detail_screen.dart';
 import 'create_team_screen.dart';
@@ -32,10 +35,9 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
   @override
   Widget build(BuildContext context) {
     final teamsAsync = ref.watch(allTeamsProvider);
-    final userAsync = ref.watch(currentUserProvider);
-    final user = userAsync.value ?? ref.watch(appDatabaseProvider).currentUser;
+    final user = ref.watch(currentUserProvider);
 
-    final allTeams = teamsAsync.value ?? ref.watch(appDatabaseProvider).allTeams;
+    final allTeams = teamsAsync.value ?? const <TeamModel>[];
 
     final filteredTeams = allTeams.where((team) {
       final matchesQuery = _searchQuery.isEmpty ||
@@ -53,12 +55,11 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Cari Tim Lomba'),
-        backgroundColor: Colors.white,
+        title: const Text('Cari tim'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline, color: AppColors.primary),
-            tooltip: 'Buat Tim Baru',
+            icon: const Icon(Icons.add_rounded),
+            tooltip: 'Buat tim baru',
             onPressed: () {
               Navigator.push(
                 context,
@@ -72,15 +73,15 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
         children: [
           // Filter Header
           Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            color: AppColors.background,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(
               children: [
                 TextField(
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val),
                   decoration: InputDecoration(
-                    hintText: 'Cari tim, lomba, atau skill yang dicari...',
+                    hintText: 'Cari tim, lomba, atau skill yang dicari',
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -99,22 +100,18 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      // Category Filter
-                      DropdownButton<String>(
+                      _FilterSelect(
                         value: _selectedCategory,
-                        underline: const SizedBox(),
-                        style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold),
-                        items: AppConstants.competitionCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                        onChanged: (val) => setState(() => _selectedCategory = val!),
+                        allLabel: 'Semua kategori',
+                        options: AppConstants.competitionCategories,
+                        onChanged: (val) => setState(() => _selectedCategory = val),
                       ),
-                      const SizedBox(width: 12),
-                      // Role Filter
-                      DropdownButton<String>(
+                      const SizedBox(width: 8),
+                      _FilterSelect(
                         value: _selectedRole,
-                        underline: const SizedBox(),
-                        style: const TextStyle(fontSize: 12, color: AppColors.secondary, fontWeight: FontWeight.bold),
-                        items: ['Semua', ...AppConstants.availableRoles].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-                        onChanged: (val) => setState(() => _selectedRole = val!),
+                        allLabel: 'Semua role',
+                        options: ['Semua', ...AppConstants.availableRoles],
+                        onChanged: (val) => setState(() => _selectedRole = val),
                       ),
                     ],
                   ),
@@ -125,13 +122,26 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
 
           // Teams List
           Expanded(
-            child: filteredTeams.isEmpty
+            child: teamsAsync.isLoading && !teamsAsync.hasValue
+                ? const Center(child: CircularProgressIndicator())
+                : teamsAsync.hasError && !teamsAsync.hasValue
+                ? EmptyStateWidget(
+                    icon: Icons.cloud_off_rounded,
+                    title: 'Gagal memuat tim',
+                    message: teamsAsync.error.toString(),
+                    buttonText: 'Coba lagi',
+                    onButtonPressed: () => ref.invalidate(allTeamsProvider),
+                  )
+                : filteredTeams.isEmpty
                 ? const EmptyStateWidget(
                     icon: Icons.group_off_outlined,
                     title: 'Tidak Ada Tim Sesuai Filter',
                     message: 'Coba ubah kata kunci pencarian atau sesuaikan filter role dan kategori.',
                   )
-                : ListView.builder(
+                : RefreshIndicator(
+                    onRefresh: () => ref.refresh(allTeamsProvider.future),
+                    child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     itemCount: filteredTeams.length,
                     itemBuilder: (context, index) {
@@ -139,132 +149,138 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
                       final isMember = team.isMember(user?.uid ?? '');
 
                       return Card(
-                        margin: const EdgeInsets.only(bottom: 14),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          team.namaTim,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: AppColors.textPrimary,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => TeamDetailScreen(team: team)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            team.namaTim,
+                                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                                           ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          team.namaLomba,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.primary,
-                                            fontWeight: FontWeight.w600,
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            team.namaLomba,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  StatusBadge(status: team.status),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                team.deskripsi,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
-                              ),
-                              const SizedBox(height: 12),
-
-                              // Roles Needed
-                              if (team.rolesNeeded.isNotEmpty) ...[
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: team.rolesNeeded.map((r) => Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primarySurface,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'Butuh: $r',
-                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
-                                    ),
-                                  )).toList(),
-                                ),
-                                const SizedBox(height: 8),
-                              ],
-
-                              // Skills tags
-                              Wrap(
-                                spacing: 4,
-                                children: team.skillsNeeded.take(4).map((s) => Chip(
-                                  label: Text(s, style: const TextStyle(fontSize: 10)),
-                                  padding: EdgeInsets.zero,
-                                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                )).toList(),
-                              ),
-                              const SizedBox(height: 14),
-                              const Divider(height: 1),
-                              const SizedBox(height: 12),
-
-                              Row(
-                                children: [
-                                  const Icon(Icons.people_outline, size: 16, color: AppColors.textSecondary),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${team.currentMembersCount}/${team.maxMembers} Anggota',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                                  ),
-                                  const Spacer(),
-                                  OutlinedButton(
-                                    style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(builder: (_) => TeamDetailScreen(team: team)),
-                                      );
-                                    },
-                                    child: const Text('Lihat Detail', style: TextStyle(fontSize: 12)),
-                                  ),
-                                  if (!isMember && !team.isFull) ...[
-                                    const SizedBox(width: 8),
-                                    ElevatedButton(
-                                      style: ElevatedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        visualDensity: VisualDensity.compact,
+                                        ],
                                       ),
-                                      onPressed: () {
-                                        showDialog(
-                                          context: context,
-                                          builder: (_) => JoinRequestDialog(team: team),
-                                        );
-                                      },
-                                      child: const Text('Gabung Tim', style: TextStyle(fontSize: 12)),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 4),
+                                      child: MemberSlots(filled: team.currentMembersCount, max: team.maxMembers),
                                     ),
                                   ],
+                                ),
+                                if (team.deskripsi.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    team.deskripsi,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
+                                  ),
                                 ],
-                              ),
-                            ],
+                                if (team.rolesNeeded.isNotEmpty || team.skillsNeeded.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      for (final r in team.rolesNeeded) SkillChip(label: r, highlighted: true),
+                                      for (final s in team.skillsNeeded.take(4)) SkillChip(label: s),
+                                    ],
+                                  ),
+                                ],
+                                const SizedBox(height: 16),
+                                Row(
+                                  children: [
+                                    Expanded(child: StatusBadge(status: isMember ? 'Anggota' : team.status)),
+                                    if (!isMember && team.isRecruiting)
+                                      FilledButton(
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: AppColors.primary,
+                                          minimumSize: const Size(0, 36),
+                                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                                        ),
+                                        onPressed: () => showDialog(
+                                          context: context,
+                                          builder: (_) => JoinRequestDialog(team: team),
+                                        ),
+                                        child: const Text('Ajukan gabung'),
+                                      )
+                                    else
+                                      const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );
                     },
                   ),
+                  ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Compact neutral dropdown used for list filters.
+class _FilterSelect extends StatelessWidget {
+  final String value;
+  final String allLabel;
+  final List<String> options;
+  final ValueChanged<String> onChanged;
+
+  const _FilterSelect({required this.value, required this.allLabel, required this.options, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final active = value != 'Semua';
+
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.only(left: 12, right: 4),
+      decoration: BoxDecoration(
+        color: active ? AppColors.primarySurface : AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: active ? AppColors.primary.withValues(alpha: 0.3) : AppColors.divider),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isDense: true,
+          icon: const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 13, color: active ? AppColors.primary : AppColors.textSecondary, fontWeight: FontWeight.w500),
+          borderRadius: BorderRadius.circular(12),
+          items: [
+            for (final o in options)
+              DropdownMenuItem(value: o, child: Text(o == 'Semua' ? allLabel : o)),
+          ],
+          onChanged: (val) => onChanged(val ?? 'Semua'),
+        ),
       ),
     );
   }

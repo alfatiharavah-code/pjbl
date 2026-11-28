@@ -2,8 +2,98 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+    /* One easing curve for every transition */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ | Palette: neutral slate ramp for surfaces and text, sky-700 as the single
+ | accent (primary action, selection, today on the deadline timeline).
+ */
+
+@utility btn {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-[color,background-color,border-color,transform] select-none active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-sky-700/30 focus-visible:outline-none disabled:opacity-50;
+}
+
+@utility card {
+    @apply rounded-xl border border-slate-900/8 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+}
+
+@layer components {
+    .card-link {
+        @apply card transition-colors hover:border-slate-900/16;
+    }
+
+    .input {
+        @apply block h-9 w-full rounded-lg border border-slate-900/12 bg-white px-3 text-sm text-slate-900 transition-colors placeholder:text-slate-400 hover:border-slate-900/20 focus:border-sky-700 focus:ring-2 focus:ring-sky-700/15 focus:outline-none;
+    }
+
+    textarea.input {
+        @apply h-auto py-2 leading-relaxed;
+    }
+
+    .btn-primary {
+        @apply btn bg-sky-700 text-white hover:bg-sky-800;
+    }
+
+    .btn-secondary {
+        @apply btn border border-slate-900/12 bg-white text-slate-800 hover:bg-slate-50;
+    }
+
+    .btn-ghost {
+        @apply btn px-3 text-slate-600 hover:bg-slate-900/5 hover:text-slate-900;
+    }
+
+    .btn-danger {
+        @apply btn border border-rose-600/20 bg-white text-rose-700 hover:bg-rose-50;
+    }
+
+    .icon-btn {
+        @apply inline-flex size-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-900/5 hover:text-slate-900;
+    }
+
+    .chip {
+        @apply inline-flex h-6 items-center rounded-md bg-slate-100 px-2 text-xs text-slate-600;
+    }
+
+    .link {
+        @apply text-sm text-slate-500 transition-colors hover:text-slate-900;
+    }
+
+    .label {
+        @apply text-xs text-slate-500;
+    }
+
+    .page-title {
+        @apply text-[28px] leading-tight font-medium text-slate-900;
+    }
+
+    .page-subtitle {
+        @apply mt-1 text-sm text-slate-500;
+    }
+
+    .section-title {
+        @apply text-base font-medium text-slate-900;
+    }
+
+    .th {
+        @apply h-10 px-4 text-left text-xs font-normal text-slate-500;
+    }
+
+    .td {
+        @apply h-14 px-4 align-middle text-sm text-slate-700;
+    }
+
+    .mono {
+        @apply font-mono text-[12px] tabular-nums;
+    }
 }

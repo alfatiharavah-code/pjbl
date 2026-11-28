@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('organizer');
             $table->text('description');
             $table->string('category');
-            $table->enum('level', ['Kampus', 'Nasional', 'Internasional'])->default('Nasional');
+            $table->enum('level', ['Kampus', 'Regional', 'Nasional', 'Internasional'])->default('Nasional');
             $table->date('start_date')->nullable();
             $table->date('deadline');
             $table->date('event_date')->nullable();
