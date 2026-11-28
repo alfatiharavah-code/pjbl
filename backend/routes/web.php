@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CompetitionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\SearchController;
@@ -31,6 +32,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/search', SearchController::class)->name('search');
 
         Route::resource('competitions', CompetitionController::class)->except('show');
+
+        Route::patch('/categories/{category}/move/{direction}', [CategoryController::class, 'move'])
+            ->whereIn('direction', ['up', 'down'])->name('categories.move');
+        Route::resource('categories', CategoryController::class)->except(['show', 'create']);
 
         Route::post('/students/import', [StudentController::class, 'import'])->name('students.import');
         Route::resource('students', StudentController::class)->except('show');

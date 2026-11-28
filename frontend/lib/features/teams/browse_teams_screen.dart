@@ -35,6 +35,7 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
   @override
   Widget build(BuildContext context) {
     final teamsAsync = ref.watch(allTeamsProvider);
+    final categories = ['Semua', ...(ref.watch(categoriesProvider).value ?? const <String>[])];
     final user = ref.watch(currentUserProvider);
 
     final allTeams = teamsAsync.value ?? const <TeamModel>[];
@@ -103,7 +104,7 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
                       _FilterSelect(
                         value: _selectedCategory,
                         allLabel: 'Semua kategori',
-                        options: AppConstants.competitionCategories,
+                        options: categories,
                         onChanged: (val) => setState(() => _selectedCategory = val),
                       ),
                       const SizedBox(width: 8),

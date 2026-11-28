@@ -34,6 +34,18 @@ class CompetitionService {
     return _parseItem(response);
   }
 
+  /// Category names managed by admins (`GET /categories`), in display order.
+  Future<List<String>> fetchCategories() async {
+    final response = await api.get('/categories');
+    final data = response['data'];
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((c) => c['name']?.toString() ?? '')
+        .where((name) => name.isNotEmpty)
+        .toList();
+  }
+
   Future<List<CompetitionModel>> fetchBookmarks() async {
     final response = await api.get('/user/bookmarks');
     return _parseList(response);

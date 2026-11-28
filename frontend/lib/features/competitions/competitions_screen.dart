@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/utils/app_formatters.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/status_badge.dart';
@@ -32,6 +31,7 @@ class _CompetitionsScreenState extends ConsumerState<CompetitionsScreen> {
   @override
   Widget build(BuildContext context) {
     final compsAsync = ref.watch(allCompetitionsProvider);
+    final categories = ['Semua', ...(ref.watch(categoriesProvider).value ?? const <String>[])];
     final user = ref.watch(currentUserProvider);
 
     final allComps = compsAsync.value ?? const <CompetitionModel>[];
@@ -95,7 +95,7 @@ class _CompetitionsScreenState extends ConsumerState<CompetitionsScreen> {
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
-                    children: AppConstants.competitionCategories.map((cat) {
+                    children: categories.map((cat) {
                       final isSelected = _selectedCategory == cat;
                       return Padding(
                         padding: const EdgeInsets.only(right: 6),

@@ -135,7 +135,7 @@ composer install
 cp .env.example .env && php artisan key:generate   # sekali saja
 php artisan migrate --seed
 npm install && npm run build                        # aset Tailwind portal admin
-php artisan serve                                   # http://localhost:8000/admin
+php artisan serve --host=0.0.0.0 --port=8000                                 # http://localhost:8000/admin
 php artisan test
 ```
 
@@ -145,5 +145,4 @@ cd frontend
 flutter pub get
 flutter test
 flutter run                                          # emulator Android otomatis memakai http://10.0.2.2:8000/api
-flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api   # perangkat fisik
-```
+

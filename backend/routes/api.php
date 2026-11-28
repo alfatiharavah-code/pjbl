@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompetitionController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RecruitmentController;
 use App\Http\Controllers\Api\StudentController;
+use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\TeamChatController;
 use App\Http\Controllers\Api\TeamController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +33,7 @@ Route::prefix('auth')->group(function () {
 });
 
 // Public Competitions & Teams Directory
+Route::get('/categories', CategoryController::class);
 Route::get('/competitions', [CompetitionController::class, 'index']);
 Route::get('/competitions/{id}', [CompetitionController::class, 'show']);
 Route::get('/teams', [TeamController::class, 'index']);
@@ -43,6 +46,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Current User & Session
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Change fingerprints for the mobile app's live refresh
+    Route::get('/sync', SyncController::class);
 
     // Student directory (only visible to signed-in students)
     Route::get('/students', [StudentController::class, 'index']);

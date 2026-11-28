@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/token_storage.dart';
+import '../core/constants/app_constants.dart';
 import '../models/chat_message_model.dart';
 import '../models/competition_model.dart';
 import '../models/notification_model.dart';
@@ -17,6 +18,7 @@ import '../services/notification_service.dart';
 import '../services/profile_service.dart';
 import '../services/recruitment_service.dart';
 import '../services/session_store.dart';
+import '../services/sync_service.dart';
 import '../services/team_service.dart';
 
 // =============================================================================
@@ -82,6 +84,8 @@ final notificationServiceProvider = Provider<NotificationService>((ref) {
 
 final chatServiceProvider = Provider<ChatService>((ref) => ChatService(api: ref.watch(apiClientProvider)));
 
+final syncServiceProvider = Provider<SyncService>((ref) => SyncService(api: ref.watch(apiClientProvider)));
+
 // =============================================================================
 // Competitions
 // =============================================================================
@@ -89,6 +93,16 @@ final chatServiceProvider = Provider<ChatService>((ref) => ChatService(api: ref.
 final allCompetitionsProvider = FutureProvider<List<CompetitionModel>>((ref) {
   ref.watch(_sessionUidProvider);
   return ref.watch(competitionServiceProvider).fetchAll();
+});
+
+/// Competition categories from the server. Falls back to the built-in list
+/// when offline so filters and forms always have options.
+final categoriesProvider = FutureProvider<List<String>>((ref) async {
+  try {
+    final names = await ref.watch(competitionServiceProvider).fetchCategories();
+    if (names.isNotEmpty) return names;
+  } catch (_) {}
+  return AppConstants.competitionCategories.where((c) => c != 'Semua').toList();
 });
 
 final bookmarkedCompetitionsProvider = FutureProvider<List<CompetitionModel>>((ref) {
