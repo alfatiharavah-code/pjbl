@@ -33,6 +33,8 @@ class DatabaseSeeder extends Seeder
             Student::updateOrCreate(['npm' => $s['npm']], $s);
         }
 
+        $this->call(StudentSeeder::class);
+
         // 2. Seed Users (Admin & Mahasiswa TRPL)
         $admin = User::updateOrCreate(
             ['email' => 'admin@trpl.ac.id'],
