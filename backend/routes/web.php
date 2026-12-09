@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CompetitionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\SearchController;
@@ -45,6 +46,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::patch('/users/{user}/verification', [UserController::class, 'toggleVerification'])->name('users.verification');
         Route::patch('/users/{user}/password', [UserController::class, 'resetPassword'])->name('users.password');
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+        // Certificates uploaded by students, reviewed by admins
+        Route::get('/certificates', [CertificateController::class, 'index'])->name('certificates.index');
+        Route::patch('/certificates/{certificate}/verify', [CertificateController::class, 'verify'])->name('certificates.verify');
+        Route::patch('/certificates/{certificate}/reject', [CertificateController::class, 'reject'])->name('certificates.reject');
 
         Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
         Route::get('/teams/{team}', [TeamController::class, 'show'])->name('teams.show');

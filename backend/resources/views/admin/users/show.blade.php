@@ -91,9 +91,18 @@
                                 <div class="min-w-0">
                                     <p class="text-sm font-medium text-slate-900">{{ $certificate->title }}</p>
                                     <p class="text-xs text-slate-500">Sertifikat · {{ $certificate->issuer }}</p>
+                                    <div class="mt-1 flex flex-wrap items-center gap-3">
+                                        <x-admin.status :status="$certificate->status" />
+                                        @if ($certificate->file_url)
+                                            <a href="{{ $certificate->file_url }}" target="_blank" rel="noopener" class="link text-xs">{{ $certificate->isPdf() ? 'Buka PDF' : 'Lihat gambar' }}</a>
+                                        @endif
+                                        @if ($certificate->status === 'pending')
+                                            <a href="{{ route('admin.certificates.index', ['q' => $user->npm]) }}" class="link text-xs">Tinjau</a>
+                                        @endif
+                                    </div>
                                 </div>
                                 @if ($certificate->issue_date)
-                                    <span class="mono text-xs text-slate-500">{{ \Illuminate\Support\Carbon::parse($certificate->issue_date)->locale('id')->translatedFormat('M Y') }}</span>
+                                    <span class="mono shrink-0 text-xs text-slate-500">{{ \Illuminate\Support\Carbon::parse($certificate->issue_date)->locale('id')->translatedFormat('M Y') }}</span>
                                 @endif
                             </div>
                         @endforeach

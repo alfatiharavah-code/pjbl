@@ -21,12 +21,19 @@ class SkillItem {
 }
 
 class CertificateItem {
+  static const String statusPending = 'pending';
+  static const String statusVerified = 'verified';
+  static const String statusRejected = 'rejected';
+
   final String id;
   final String title;
   final String issuer;
   final DateTime issueDate;
   final String? credentialUrl;
   final String? fileUrl;
+  final String? fileType; // 'image' | 'pdf'
+  final String status; // pending | verified | rejected
+  final String? rejectionReason;
 
   CertificateItem({
     required this.id,
@@ -35,7 +42,22 @@ class CertificateItem {
     required this.issueDate,
     this.credentialUrl,
     this.fileUrl,
+    this.fileType,
+    this.status = statusPending,
+    this.rejectionReason,
   });
+
+  bool get isVerified => status == statusVerified;
+  bool get isRejected => status == statusRejected;
+  bool get isPending => status == statusPending;
+  bool get isPdf => fileType == 'pdf';
+  bool get hasFile => fileUrl != null && fileUrl!.isNotEmpty;
+
+  String get statusLabel => switch (status) {
+        statusVerified => 'Terverifikasi',
+        statusRejected => 'Ditolak',
+        _ => 'Menunggu verifikasi',
+      };
 
   Map<String, dynamic> toMap() => {
     'id': id,
@@ -44,6 +66,9 @@ class CertificateItem {
     'issueDate': issueDate.toIso8601String(),
     'credentialUrl': credentialUrl,
     'fileUrl': fileUrl,
+    'fileType': fileType,
+    'status': status,
+    'rejectionReason': rejectionReason,
   };
 
   factory CertificateItem.fromMap(Map<String, dynamic> map) {
@@ -56,6 +81,9 @@ class CertificateItem {
           : DateTime.now(),
       credentialUrl: map['credentialUrl'],
       fileUrl: map['fileUrl'],
+      fileType: map['fileType'],
+      status: map['status'] ?? statusPending,
+      rejectionReason: map['rejectionReason'],
     );
   }
 }
@@ -312,6 +340,10 @@ class UserModel {
           issuer: c['issuer']?.toString() ?? '',
           issueDate: DateTime.tryParse(c['issue_date']?.toString() ?? '') ?? DateTime.now(),
           credentialUrl: c['credential_url']?.toString(),
+          fileUrl: c['file_url']?.toString(),
+          fileType: c['file_type']?.toString(),
+          status: c['status']?.toString() ?? CertificateItem.statusPending,
+          rejectionReason: c['rejection_reason']?.toString(),
         );
       }).toList(),
       github: json['github_url']?.toString(),

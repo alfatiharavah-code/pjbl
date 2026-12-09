@@ -42,6 +42,8 @@ class NotificationModel {
     'invitation_rejected': AppConstants.notifInviteRejected,
     'broadcast': AppConstants.notifAdminAnnouncement,
     'announcement': AppConstants.notifAdminAnnouncement,
+    'certificate_verified': AppConstants.notifCertificateVerified,
+    'certificate_rejected': AppConstants.notifCertificateRejected,
   };
 
   factory NotificationModel.fromApiJson(Map<String, dynamic> json) {
@@ -54,7 +56,7 @@ class NotificationModel {
       title: json['title']?.toString() ?? '',
       body: json['body']?.toString() ?? '',
       type: _typeMap[rawType] ?? rawType,
-      relatedId: (data['team_id'] ?? data['competition_id'])?.toString(),
+      relatedId: (data['team_id'] ?? data['competition_id'] ?? data['certificate_id'])?.toString(),
       isRead: json['is_read'] == true || json['is_read'] == 1,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
     );

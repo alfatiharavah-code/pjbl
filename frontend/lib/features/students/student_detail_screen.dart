@@ -6,6 +6,7 @@ import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../models/user_model.dart';
 import 'invite_student_dialog.dart';
+import '../../core/widgets/certificate_widgets.dart';
 
 class StudentDetailScreen extends ConsumerWidget {
   final UserModel student;
@@ -171,9 +172,24 @@ class StudentDetailScreen extends ConsumerWidget {
                       children: student.certificates.map((c) {
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.workspace_premium, color: AppColors.primary, size: 28),
+                          onTap: c.hasFile ? () => openCertificateFile(context, c) : null,
+                          leading: Icon(
+                            c.isPdf ? Icons.picture_as_pdf_outlined : Icons.workspace_premium,
+                            color: AppColors.primary,
+                            size: 28,
+                          ),
                           title: Text(c.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                          subtitle: Text('${c.issuer} · ${c.issueDate.year}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${c.issuer} · ${c.issueDate.year}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                              const SizedBox(height: 4),
+                              CertificateStatusBadge(certificate: c),
+                            ],
+                          ),
+                          trailing: c.hasFile
+                              ? const Icon(Icons.open_in_new_rounded, size: 18, color: AppColors.textSecondary)
+                              : null,
                         );
                       }).toList(),
                     ),

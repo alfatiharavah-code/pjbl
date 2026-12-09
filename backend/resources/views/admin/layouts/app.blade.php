@@ -18,6 +18,8 @@
         ['route' => 'admin.categories.index', 'match' => 'admin.categories.*', 'icon' => 'tag', 'label' => 'Kategori'],
         ['route' => 'admin.teams.index', 'match' => 'admin.teams.*', 'icon' => 'team', 'label' => 'Tim'],
         ['route' => 'admin.users.index', 'match' => 'admin.users.*', 'icon' => 'users', 'label' => 'Mahasiswa'],
+        ['route' => 'admin.certificates.index', 'match' => 'admin.certificates.*', 'icon' => 'shield', 'label' => 'Sertifikat',
+            'badge' => \App\Models\UserCertificate::where('status', 'pending')->count()],
         ['route' => 'admin.students.index', 'match' => 'admin.students.*', 'icon' => 'id', 'label' => 'Master NPM'],
         ['route' => 'admin.announcements.index', 'match' => 'admin.announcements.*', 'icon' => 'megaphone', 'label' => 'Pengumuman'],
     ];
@@ -46,6 +48,9 @@
                        ])>
                         <x-admin.icon :name="$item['icon']" :class="$active ? 'size-[17px] text-[#0f76c8]' : 'size-[17px] text-white'" />
                         <span>{{ $item['label'] }}</span>
+                        @if (!empty($item['badge']))
+                            <span class="ml-auto rounded-full bg-amber-400 px-1.5 text-[11px] leading-5 font-bold text-slate-900" title="Menunggu verifikasi">{{ $item['badge'] }}</span>
+                        @endif
                     </a>
                 @endforeach
             </div>

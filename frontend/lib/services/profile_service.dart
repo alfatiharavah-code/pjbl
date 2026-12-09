@@ -71,19 +71,23 @@ class ProfileService {
     return refreshMe();
   }
 
-  Future<UserModel> saveCertificate(CertificateItem cert) async {
-    final body = {
+  /// Creates or updates a certificate. [file] (image or PDF) is optional;
+  /// [removeFile] drops the current file without uploading a new one.
+  Future<UserModel> saveCertificate(
+    CertificateItem cert, {
+    UploadFile? file,
+    bool removeFile = false,
+  }) async {
+    final fields = <String, String>{
       'title': cert.title,
       'issuer': cert.issuer,
       'issue_date': cert.issueDate.toIso8601String().split('T').first,
-      'credential_url': cert.credentialUrl,
+      'credential_url': cert.credentialUrl ?? '',
+      if (removeFile) 'remove_file': '1',
     };
 
-    if (cert.id.isEmpty) {
-      await api.post('/profile/certificates', body: body);
-    } else {
-      await api.put('/profile/certificates/${cert.id}', body: body);
-    }
+    final path = cert.id.isEmpty ? '/profile/certificates' : '/profile/certificates/${cert.id}';
+    await api.multipart(path, fields: fields, files: [?file]);
     return refreshMe();
   }
 

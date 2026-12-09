@@ -9,6 +9,7 @@ import 'edit_profile_screen.dart';
 import 'manage_skills_screen.dart';
 import 'add_edit_project_screen.dart';
 import 'add_edit_certificate_screen.dart';
+import '../../core/widgets/certificate_widgets.dart';
 import 'settings_screen.dart';
 import '../auth/login_screen.dart';
 
@@ -221,28 +222,56 @@ class ProfileScreen extends ConsumerWidget {
                   ? const Text('Belum ada sertifikat yang diunggah', style: TextStyle(color: AppColors.textMuted, fontSize: 12))
                   : Column(
                       children: user.certificates.map((cert) {
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.divider),
+                        return InkWell(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => AddEditCertificateScreen(certificate: cert)),
                           ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.workspace_premium, color: AppColors.primary, size: 28),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(cert.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                                    Text('${cert.issuer} · ${cert.issueDate.year}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                                  ],
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: cert.isRejected ? AppColors.danger.withValues(alpha: 0.4) : AppColors.divider),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  cert.isPdf ? Icons.picture_as_pdf_outlined : Icons.workspace_premium,
+                                  color: AppColors.primary,
+                                  size: 28,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(cert.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                      Text('${cert.issuer} · ${cert.issueDate.year}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                                      const SizedBox(height: 4),
+                                      CertificateStatusBadge(certificate: cert),
+                                      if (cert.isRejected && cert.rejectionReason != null) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Alasan: ${cert.rejectionReason}',
+                                          style: const TextStyle(fontSize: 11, color: AppColors.danger),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (cert.hasFile)
+                                  IconButton(
+                                    tooltip: 'Lihat file',
+                                    icon: const Icon(Icons.open_in_new_rounded, size: 18, color: AppColors.textSecondary),
+                                    onPressed: () => openCertificateFile(context, cert),
+                                  )
+                                else
+                                  const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                              ],
+                            ),
                           ),
                         );
                       }).toList(),

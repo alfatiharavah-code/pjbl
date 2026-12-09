@@ -47,6 +47,33 @@ class ApiClient {
 
   Future<Map<String, dynamic>> delete(String path) => _send('DELETE', path);
 
+  /// POST a multipart/form-data body (text fields plus files).
+  ///
+  /// Laravel cannot read multipart bodies on PUT, so updates with files are
+  /// sent as POST to routes that accept it.
+  Future<Map<String, dynamic>> multipart(
+    String path, {
+    Map<String, String> fields = const {},
+    List<UploadFile> files = const [],
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
+      ..headers.addAll({
+        'Accept': 'application/json',
+        if (token != null && token!.isNotEmpty) 'Authorization': 'Bearer $token',
+      })
+      ..fields.addAll(fields)
+      ..files.addAll(files.map(
+        (f) => http.MultipartFile.fromBytes(f.field, f.bytes, filename: f.filename),
+      ));
+
+    // Uploads get more time than regular JSON calls.
+    final response = await _guard(() async {
+      final streamed = await _http.send(request).timeout(ApiConfig.uploadTimeout);
+      return http.Response.fromStream(streamed);
+    }, ApiConfig.uploadTimeout);
+    return _decode(response);
+  }
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {
@@ -63,8 +90,7 @@ class ApiClient {
       if (token != null && token!.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 
-    late final http.Response response;
-    try {
+    final response = await _guard(() {
       final request = switch (method) {
         'GET' => _http.get(uri, headers: headers),
         'POST' => _http.post(uri, headers: headers, body: jsonEncode(body ?? {})),
@@ -73,10 +99,19 @@ class ApiClient {
         'DELETE' => _http.delete(uri, headers: headers),
         _ => throw ApiException('Metode HTTP tidak didukung: $method'),
       };
-      response = await request.timeout(ApiConfig.timeout);
+      return request.timeout(ApiConfig.timeout);
+    }, ApiConfig.timeout);
+
+    return _decode(response);
+  }
+
+  /// Runs a request and turns network failures into readable [ApiException]s.
+  Future<http.Response> _guard(Future<http.Response> Function() run, Duration timeout) async {
+    try {
+      return await run();
     } on TimeoutException {
       throw ApiException(
-        'Server tidak merespons dalam ${ApiConfig.timeout.inSeconds} detik ($baseUrl). '
+        'Server tidak merespons dalam ${timeout.inSeconds} detik ($baseUrl). '
         'Pastikan backend Laravel berjalan dan bisa dijangkau dari perangkat ini.',
       );
     } on SocketException {
@@ -88,7 +123,9 @@ class ApiClient {
     } on http.ClientException catch (e) {
       throw ApiException('Gagal menghubungi server ($baseUrl): ${e.message}');
     }
+  }
 
+  Map<String, dynamic> _decode(http.Response response) {
     Map<String, dynamic> decoded = const {};
     if (response.body.isNotEmpty) {
       try {
@@ -114,4 +151,13 @@ class ApiClient {
           : null,
     );
   }
+}
+
+/// A file to send with [ApiClient.multipart].
+class UploadFile {
+  const UploadFile({required this.field, required this.bytes, required this.filename});
+
+  final String field;
+  final List<int> bytes;
+  final String filename;
 }

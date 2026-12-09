@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/api_config.dart';
 import '../constants/app_colors.dart';
 
 class AppAvatar extends StatelessWidget {
@@ -24,14 +25,15 @@ class AppAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+    final resolvedUrl = ApiConfig.resolveUrl(imageUrl);
+    final hasImage = resolvedUrl != null;
 
     return Stack(
       children: [
         CircleAvatar(
           radius: radius,
           backgroundColor: AppColors.raised,
-          backgroundImage: hasImage ? NetworkImage(imageUrl!) : null,
+          backgroundImage: hasImage ? NetworkImage(resolvedUrl) : null,
           child: hasImage
               ? null
               : Text(

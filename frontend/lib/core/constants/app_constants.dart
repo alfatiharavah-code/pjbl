@@ -132,4 +132,6 @@ class AppConstants {
   static const String notifCompDeadline = 'comp_deadline';
   static const String notifTeamUpdated = 'team_updated';
   static const String notifAdminAnnouncement = 'admin_announcement';
+  static const String notifCertificateVerified = 'certificate_verified';
+  static const String notifCertificateRejected = 'certificate_rejected';
 }

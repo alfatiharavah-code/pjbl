@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\ImageHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Competition;
 use Illuminate\Http\Request;
@@ -71,10 +72,29 @@ class CompetitionController extends Controller
             'event_date' => 'nullable|date',
             'prize' => 'nullable|string',
             'requirements' => 'nullable|string',
-            'registration_url' => 'nullable|string',
-            'poster_url' => 'nullable|string',
+            'registration_url' => 'nullable|string|max:2048',
+            'poster_url' => 'nullable|string|max:2048',
+            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120', // 5MB max
             'status' => 'nullable|string',
         ]);
+
+        // Handle thumbnail upload
+        if ($request->hasFile('thumbnail')) {
+            try {
+                ImageHelper::validate($request->file('thumbnail'));
+                $validated['poster_url'] = ImageHelper::uploadAndCompress(
+                    $request->file('thumbnail'),
+                    'competitions',
+                    1200, // max width
+                    85    // quality
+                );
+            } catch (\Exception $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Upload thumbnail gagal: ' . $e->getMessage(),
+                ], 422);
+            }
+        }
 
         $validated['created_by'] = $request->user()->id;
         $competition = Competition::create($validated);
@@ -108,10 +128,35 @@ class CompetitionController extends Controller
             'event_date' => 'nullable|date',
             'prize' => 'nullable|string',
             'requirements' => 'nullable|string',
-            'registration_url' => 'nullable|string',
-            'poster_url' => 'nullable|string',
+            'registration_url' => 'nullable|string|max:2048',
+            'poster_url' => 'nullable|string|max:2048',
+            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120', // 5MB max
             'status' => 'nullable|string',
         ]);
+
+        // Handle thumbnail upload
+        if ($request->hasFile('thumbnail')) {
+            try {
+                ImageHelper::validate($request->file('thumbnail'));
+                
+                // Delete old thumbnail if exists
+                if ($competition->poster_url) {
+                    ImageHelper::delete($competition->poster_url);
+                }
+                
+                $validated['poster_url'] = ImageHelper::uploadAndCompress(
+                    $request->file('thumbnail'),
+                    'competitions',
+                    1200,
+                    85
+                );
+            } catch (\Exception $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Upload thumbnail gagal: ' . $e->getMessage(),
+                ], 422);
+            }
+        }
 
         $competition->update($validated);
 
@@ -130,6 +175,11 @@ class CompetitionController extends Controller
                 'success' => false,
                 'message' => 'Kompetisi tidak ditemukan.',
             ], 404);
+        }
+
+        // Delete thumbnail if exists
+        if ($competition->poster_url) {
+            ImageHelper::delete($competition->poster_url);
         }
 
         $competition->delete();

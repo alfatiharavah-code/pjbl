@@ -33,7 +33,7 @@ Route::prefix('auth')->group(function () {
 });
 
 // Public Competitions & Teams Directory
-Route::get('/categories', CategoryController::class);
+Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/competitions', [CompetitionController::class, 'index']);
 Route::get('/competitions/{id}', [CompetitionController::class, 'show']);
 Route::get('/teams', [TeamController::class, 'index']);
@@ -97,6 +97,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/profile/certificates', [ProfileController::class, 'addCertificate']);
     Route::put('/profile/certificates/{id}', [ProfileController::class, 'updateCertificate']);
+    Route::post('/profile/certificates/{id}', [ProfileController::class, 'updateCertificate']); // multipart (file) updates
     Route::delete('/profile/certificates/{id}', [ProfileController::class, 'deleteCertificate']);
 
     // Notifications
@@ -113,5 +114,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/students/{id}', [AdminController::class, 'updateStudent']);
         Route::delete('/students/{id}', [AdminController::class, 'deleteStudent']);
         Route::post('/broadcast', [AdminController::class, 'broadcast']);
+        
+        // Category Management
+        Route::post('/categories', [CategoryController::class, 'store']);
+        Route::put('/categories/{id}', [CategoryController::class, 'update']);
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+        Route::post('/categories/reorder', [CategoryController::class, 'reorder']);
     });
 });

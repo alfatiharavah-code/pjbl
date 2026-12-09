@@ -13,6 +13,9 @@ class ApiConfig {
   /// instead of leaving a loading spinner forever.
   static const Duration timeout = Duration(seconds: 15);
 
+  /// File uploads (certificates) can take longer on slow connections.
+  static const Duration uploadTimeout = Duration(seconds: 60);
+
   static String get baseUrl {
     if (_override.isNotEmpty) return _override;
 
@@ -22,5 +25,17 @@ class ApiConfig {
     }
 
     return 'http://localhost:8000/api';
+  }
+
+  /// Turns a root-relative path from the backend (e.g. `/storage/avatars/x.jpg`)
+  /// into a full URL on the same host as the API. Absolute URLs pass through.
+  static String? resolveUrl(String? url) {
+    if (url == null || url.trim().isEmpty) return null;
+    final value = url.trim();
+    if (value.startsWith('http://') || value.startsWith('https://')) return value;
+
+    final api = Uri.parse(baseUrl);
+    final origin = '${api.scheme}://${api.authority}';
+    return value.startsWith('/') ? '$origin$value' : '$origin/$value';
   }
 }

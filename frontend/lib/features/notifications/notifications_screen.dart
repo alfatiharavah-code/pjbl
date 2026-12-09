@@ -9,6 +9,7 @@ import '../../providers/app_providers.dart';
 import '../competitions/competition_detail_screen.dart';
 import '../teams/team_detail_screen.dart';
 import '../recruitment/team_invitations_screen.dart';
+import '../profile/add_edit_certificate_screen.dart';
 import '../recruitment/team_requests_screen.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -30,6 +31,10 @@ class NotificationsScreen extends ConsumerWidget {
         return Icons.emoji_events_outlined;
       case AppConstants.notifCompDeadline:
         return Icons.timer_outlined;
+      case AppConstants.notifCertificateVerified:
+        return Icons.verified_outlined;
+      case AppConstants.notifCertificateRejected:
+        return Icons.workspace_premium_outlined;
       default:
         return Icons.notifications_none_rounded;
     }
@@ -39,9 +44,11 @@ class NotificationsScreen extends ConsumerWidget {
     switch (type) {
       case AppConstants.notifRequestAccepted:
       case AppConstants.notifInviteAccepted:
+      case AppConstants.notifCertificateVerified:
         return AppColors.success;
       case AppConstants.notifRequestRejected:
       case AppConstants.notifInviteRejected:
+      case AppConstants.notifCertificateRejected:
         return AppColors.danger;
       case AppConstants.notifTeamInvite:
       case AppConstants.notifJoinRequest:
@@ -68,6 +75,11 @@ class NotificationsScreen extends ConsumerWidget {
 
     if (relatedId == null) return;
 
+    if (notif.type == AppConstants.notifCertificateVerified || notif.type == AppConstants.notifCertificateRejected) {
+      await _openCertificate(context, ref, relatedId);
+      return;
+    }
+
     try {
       if (notif.type == AppConstants.notifNewCompetition || notif.type == AppConstants.notifCompDeadline) {
         final comp = await ref.read(competitionServiceProvider).fetchOne(relatedId);
@@ -90,6 +102,22 @@ class NotificationsScreen extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Data terkait notifikasi ini sudah tidak tersedia.')),
+      );
+    }
+  }
+
+  /// Reloads the profile (to get the new review status) and opens the certificate.
+  Future<void> _openCertificate(BuildContext context, WidgetRef ref, String certificateId) async {
+    try {
+      final me = await ref.read(profileServiceProvider).refreshMe();
+      if (!context.mounted) return;
+      final cert = me.certificates.where((c) => c.id == certificateId).firstOrNull;
+      if (cert == null) throw StateError('missing');
+      Navigator.push(context, MaterialPageRoute(builder: (_) => AddEditCertificateScreen(certificate: cert)));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sertifikat ini sudah tidak tersedia.')),
       );
     }
   }

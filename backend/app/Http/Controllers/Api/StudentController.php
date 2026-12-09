@@ -10,7 +10,7 @@ class StudentController extends Controller
 {
     public function index(Request $request)
     {
-        $query = User::where('role', 'user')->with(['skills', 'portfolios', 'certificates']);
+        $query = User::where('role', 'user')->with(['skills', 'portfolios', 'certificates' => fn ($q) => $q->visibleToOthers()]);
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -47,7 +47,7 @@ class StudentController extends Controller
 
     public function show($id)
     {
-        $student = User::with(['skills', 'portfolios', 'certificates', 'ledTeams', 'joinedTeams'])
+        $student = User::with(['skills', 'portfolios', 'certificates' => fn ($q) => $q->visibleToOthers(), 'ledTeams', 'joinedTeams'])
             ->find($id);
 
         if (!$student) {
