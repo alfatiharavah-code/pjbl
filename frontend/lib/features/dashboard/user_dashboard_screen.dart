@@ -169,7 +169,7 @@ class UserDashboardScreen extends ConsumerWidget {
               );
             },
             icon: const Icon(Icons.dashboard_customize_outlined),
-            label: const Text('Buka Beranda Utama Skull Link', style: TextStyle(fontWeight: FontWeight.w600)),
+            label: const Text('Buka Beranda Utama Skill Link', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           const SizedBox(height: 24),
 

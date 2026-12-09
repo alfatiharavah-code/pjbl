@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/custom_text_field.dart';
+import '../../core/widgets/skill_link_background.dart';
 import '../../models/competition_model.dart';
 import '../../models/team_model.dart';
 import '../../providers/app_providers.dart';
@@ -26,6 +27,9 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
   final _tujuanTimController = TextEditingController();
   final _ideKonsepController = TextEditingController();
   final _customCategoryController = TextEditingController();
+  final _customMaxMembersController = TextEditingController();
+  final _customRoleController = TextEditingController();
+  final _customSkillController = TextEditingController();
 
   /// Dropdown value for "Lain-lain", which reveals a free-text category field.
   static const _otherCategory = '__lainnya__';
@@ -54,6 +58,9 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
       _namaLomba = t.namaLomba;
       _selectedCategory = t.kategori;
       _maxMembers = t.maxMembers;
+      if (![2, 3, 4, 5].contains(_maxMembers)) {
+        _customMaxMembersController.text = '$_maxMembers';
+      }
       _deadline = t.deadline;
       _selectedSkills.addAll(t.skillsNeeded);
       _selectedRoles.addAll(t.rolesNeeded);
@@ -73,7 +80,103 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
     _tujuanTimController.dispose();
     _ideKonsepController.dispose();
     _customCategoryController.dispose();
+    _customMaxMembersController.dispose();
+    _customRoleController.dispose();
+    _customSkillController.dispose();
     super.dispose();
+  }
+
+  void _addCustomRole() {
+    final val = _customRoleController.text.trim();
+    if (val.isEmpty) return;
+    setState(() {
+      if (!_selectedRoles.contains(val)) _selectedRoles.add(val);
+      _customRoleController.clear();
+    });
+  }
+
+  void _addCustomSkill() {
+    final val = _customSkillController.text.trim();
+    if (val.isEmpty) return;
+    setState(() {
+      if (!_selectedSkills.contains(val)) _selectedSkills.add(val);
+      _customSkillController.clear();
+    });
+  }
+
+  Widget _buildPillChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return FilterChip(
+      selected: selected,
+      showCheckmark: true,
+      checkmarkColor: AppColors.primary,
+      backgroundColor: Colors.white,
+      selectedColor: const Color(0xFFDCE7FA),
+      side: BorderSide(
+        color: selected ? AppColors.primary : AppColors.divider,
+        width: 1,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      label: Text(label),
+      labelStyle: TextStyle(
+        fontSize: 12,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        color: selected ? AppColors.primary : AppColors.textPrimary,
+      ),
+      onSelected: (_) => onTap(),
+    );
+  }
+
+  Widget _buildInlineAddField({
+    required TextEditingController controller,
+    required String hint,
+    required VoidCallback onAdd,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      padding: const EdgeInsets.only(left: 12, right: 6, top: 4, bottom: 4),
+      child: Row(
+        children: [
+          const Icon(Icons.edit_outlined, size: 18, color: AppColors.textMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              ),
+              onSubmitted: (_) => onAdd(),
+            ),
+          ),
+          TextButton(
+            onPressed: onAdd,
+            style: TextButton.styleFrom(
+              backgroundColor: const Color(0xFFDCE7FA),
+              foregroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              minimumSize: Size.zero,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Tambah', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _toggleSkill(String skill) {
@@ -191,12 +294,14 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
         : null;
     final isEdit = widget.teamToEdit != null;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(isEdit ? 'Edit tim' : 'Buat tim'),
-        backgroundColor: Colors.white,
-      ),
+    return SkillLinkBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Text(isEdit ? 'Edit tim' : 'Buat tim', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+        ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -295,68 +400,111 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               const SizedBox(height: 16),
 
               // Max Members
-              const Text('Jumlah anggota maksimal', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              const Text('Jumlah anggota maksimal', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.textPrimary)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   for (final n in [2, 3, 4, 5])
-                    ChoiceChip(
-                      label: Text('$n orang'),
-                      selected: _maxMembers == n,
-                      onSelected: (_) => setState(() => _maxMembers = n),
+                    _buildPillChip(
+                      label: '$n orang',
+                      selected: _maxMembers == n && _customMaxMembersController.text.isEmpty,
+                      onTap: () => setState(() {
+                        _maxMembers = n;
+                        _customMaxMembersController.clear();
+                      }),
                     ),
                 ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: Row(
+                  children: [
+                    const Icon(Icons.edit_outlined, size: 18, color: AppColors.textMuted),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _customMaxMembersController,
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+                        decoration: const InputDecoration(
+                          hintText: 'Ketik jumlah anggota (misal: 6)',
+                          hintStyle: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        onChanged: (val) {
+                          final parsed = int.tryParse(val.trim());
+                          if (parsed != null && parsed >= 2 && parsed <= 20) {
+                            setState(() => _maxMembers = parsed);
+                          }
+                        },
+                      ),
+                    ),
+                    const Text('orang', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
+                  ],
+                ),
               ),
               const SizedBox(height: 20),
 
               // ROLES NEEDED
-              const Text('Role Anggota yang Dibutuhkan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              const SizedBox(height: 6),
-              const Text('Pilih role spesifik yang dibutuhkan tim Anda:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              const Text('Role Anggota yang Dibutuhkan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary)),
+              const SizedBox(height: 4),
+              const Text('Pilih role spesifik yang dibutuhkan tim Anda:', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: AppConstants.availableRoles.map((role) {
-                  final isSelected = _selectedRoles.contains(role);
-                  return FilterChip(
-                    selected: isSelected,
-                    label: Text(role),
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      fontSize: 11,
-                      color: isSelected ? Colors.white : AppColors.textPrimary,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                    onSelected: (_) => _toggleRole(role),
-                  );
-                }).toList(),
+                children: [
+                  ...AppConstants.availableRoles,
+                  ..._selectedRoles.where((r) => !AppConstants.availableRoles.contains(r)),
+                ].map((role) => _buildPillChip(
+                  label: role,
+                  selected: _selectedRoles.contains(role),
+                  onTap: () => _toggleRole(role),
+                )).toList(),
+              ),
+              const SizedBox(height: 10),
+              _buildInlineAddField(
+                controller: _customRoleController,
+                hint: 'Ketik role lain...',
+                onAdd: _addCustomRole,
               ),
               const SizedBox(height: 20),
 
               // SKILLS NEEDED
-              const Text('Skill yang Dibutuhkan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              const SizedBox(height: 6),
-              const Text('Pilih skill teknis untuk memudahkan rekomendasi mahasiswa:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              const Text('Skill yang Dibutuhkan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary)),
+              const SizedBox(height: 4),
+              const Text('Pilih skill teknis untuk memudahkan rekomendasi mahasiswa:', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
               const SizedBox(height: 10),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: AppConstants.availableSkills.take(16).map((skill) {
-                  final isSelected = _selectedSkills.contains(skill);
-                  return FilterChip(
-                    selected: isSelected,
-                    label: Text(skill),
-                    selectedColor: AppColors.secondary,
-                    labelStyle: TextStyle(
-                      fontSize: 11,
-                      color: isSelected ? Colors.white : AppColors.textPrimary,
-                    ),
-                    onSelected: (_) => _toggleSkill(skill),
-                  );
-                }).toList(),
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ...AppConstants.availableSkills.take(16),
+                  ..._selectedSkills.where((s) => !AppConstants.availableSkills.take(16).contains(s)),
+                ].map((skill) => _buildPillChip(
+                  label: skill,
+                  selected: _selectedSkills.contains(skill),
+                  onTap: () => _toggleSkill(skill),
+                )).toList(),
+              ),
+              const SizedBox(height: 10),
+              _buildInlineAddField(
+                controller: _customSkillController,
+                hint: 'Ketik skill lain...',
+                onAdd: _addCustomSkill,
               ),
               const SizedBox(height: 28),
 
@@ -369,6 +517,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

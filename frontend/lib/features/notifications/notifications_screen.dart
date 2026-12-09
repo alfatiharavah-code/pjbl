@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/app_formatters.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/skill_link_background.dart';
 import '../../models/notification_model.dart';
 import '../../providers/app_providers.dart';
 import '../competitions/competition_detail_screen.dart';
@@ -13,7 +14,8 @@ import '../profile/add_edit_certificate_screen.dart';
 import '../recruitment/team_requests_screen.dart';
 
 class NotificationsScreen extends ConsumerWidget {
-  const NotificationsScreen({super.key});
+  final VoidCallback? onBack;
+  const NotificationsScreen({super.key, this.onBack});
 
   IconData _getIconForType(String type) {
     switch (type) {
@@ -127,11 +129,16 @@ class NotificationsScreen extends ConsumerWidget {
     final notifsAsync = ref.watch(allNotificationsProvider);
     final userNotifs = notifsAsync.value ?? const <NotificationModel>[];
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return SkillLinkBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Notifikasi'),
-        backgroundColor: Colors.white,
+        leading: onBack != null
+            ? IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: onBack)
+            : null,
+        title: const Text('Notifikasi', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         actions: [
           if (userNotifs.any((n) => !n.isRead))
             TextButton(
@@ -139,7 +146,8 @@ class NotificationsScreen extends ConsumerWidget {
                 await ref.read(notificationServiceProvider).markAllAsRead();
                 ref.invalidate(allNotificationsProvider);
               },
-              child: const Text('Tandai Semua Dibaca', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              child: const Text('Tandai Semua Dibaca', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             ),
         ],
       ),
@@ -237,6 +245,7 @@ class NotificationsScreen extends ConsumerWidget {
               },
             ),
             ),
+      ),
     );
   }
 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk · Skull Link Admin</title>
+    <title>Masuk · Skill Link Admin</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -17,10 +17,8 @@
             <div></div>
 
             <div class="relative z-10 flex flex-col items-center text-center">
-                <div class="flex size-28 items-center justify-center rounded-3xl bg-white shadow-lg">
-                    <x-admin.logo size="size-20" />
-                </div>
-                <h1 class="mt-6 text-[36px] font-bold tracking-tight text-[#111827]">Skull Link</h1>
+                <x-admin.logo size="size-24" rounded="rounded-3xl" class="shadow-lg" />
+                <h1 class="mt-6 text-[36px] font-bold tracking-tight text-[#111827]">Skill Link</h1>
                 <span class="mt-3 inline-flex items-center rounded-full bg-white/90 px-5 py-1.5 text-xs font-bold text-[#334155] shadow-xs">
                     Platform Kolaborasi &amp; Tim Lomba Mahasiswa TRPL
                 </span>
@@ -36,10 +34,10 @@
             <main class="w-full max-w-[440px] rounded-[24px] border border-slate-200/80 bg-white p-8 shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
                 <div class="mb-5 flex items-center gap-3 lg:hidden">
                     <x-admin.logo size="size-9" />
-                    <span class="text-lg font-bold text-[#0f172a]">Skull Link</span>
+                    <span class="text-lg font-bold text-[#0f172a]">Skill Link</span>
                 </div>
 
-                <h2 class="text-[24px] font-bold text-[#0f172a]">Masuk ke Skull Link</h2>
+                <h2 class="text-[24px] font-bold text-[#0f172a]">Masuk ke Skill Link</h2>
                 <p class="mt-1 mb-6 text-[13px] text-[#64748b]">Portal Manajemen Lomba &amp; Master NPM Admin TRPL</p>
 
                 <form method="POST" action="{{ route('admin.login.attempt') }}" class="space-y-4">
@@ -64,7 +62,7 @@
                 </form>
 
                 <p class="mt-6 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-center text-xs text-[#64748b]">
-                    Mahasiswa masuk melalui aplikasi mobile Skull Link
+                    Mahasiswa masuk melalui aplikasi mobile Skill Link
                 </p>
             </main>
         </div>

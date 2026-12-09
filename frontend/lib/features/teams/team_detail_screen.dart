@@ -6,6 +6,7 @@ import '../../core/widgets/app_avatar.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/member_slots.dart';
 import '../../core/widgets/skill_chip.dart';
+import '../../core/widgets/skill_link_background.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../models/team_model.dart';
 import '../../providers/app_providers.dart';
@@ -78,11 +79,13 @@ class TeamDetailScreen extends ConsumerWidget {
 
     final members = currentTeam.members.map((m) => m.user).toList();
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Detail tim'),
-        backgroundColor: Colors.white,
+    return SkillLinkBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Text('Detail tim', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
         actions: [
           if (isOwner)
             PopupMenuButton<String>(
@@ -135,24 +138,38 @@ class TeamDetailScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              currentTeam.namaTim,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.textPrimary, height: 1.2),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.divider),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    currentTeam.namaTim,
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary, height: 1.2),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${currentTeam.namaLomba} · ${currentTeam.kategori}',
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: AppColors.primary),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      StatusBadge(status: currentTeam.status),
+                      const SizedBox(width: 16),
+                      MemberSlots(filled: currentTeam.currentMembersCount, max: currentTeam.maxMembers),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${currentTeam.namaLomba} · ${currentTeam.kategori}',
-              style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                StatusBadge(status: currentTeam.status),
-                const SizedBox(width: 16),
-                MemberSlots(filled: currentTeam.currentMembersCount, max: currentTeam.maxMembers),
-              ],
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
             // Chat access for approved members
             if (isMember) ...[
@@ -328,6 +345,7 @@ class TeamDetailScreen extends ConsumerWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }

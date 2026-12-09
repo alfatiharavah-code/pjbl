@@ -1,5 +1,5 @@
 class AppConstants {
-  static const String appName = 'Skull Link';
+  static const String appName = 'Skill Link';
   static const String appTagline = 'Platform Kolaborasi & Tim Lomba Mahasiswa TRPL';
   static const String appVersion = '1.0.0';
 

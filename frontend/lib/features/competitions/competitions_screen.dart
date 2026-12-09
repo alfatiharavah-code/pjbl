@@ -10,7 +10,8 @@ import 'competition_detail_screen.dart';
 import 'bookmarked_competitions_screen.dart';
 
 class CompetitionsScreen extends ConsumerStatefulWidget {
-  const CompetitionsScreen({super.key});
+  final VoidCallback? onBack;
+  const CompetitionsScreen({super.key, this.onBack});
 
   @override
   ConsumerState<CompetitionsScreen> createState() => _CompetitionsScreenState();
@@ -47,10 +48,14 @@ class _CompetitionsScreenState extends ConsumerState<CompetitionsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Lomba'),
-        backgroundColor: Colors.white,
+        leading: widget.onBack != null
+            ? IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: widget.onBack)
+            : null,
+        title: const Text('Lomba', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         actions: [
           IconButton(
             icon: const Icon(Icons.bookmark_outline_rounded),
@@ -68,7 +73,7 @@ class _CompetitionsScreenState extends ConsumerState<CompetitionsScreen> {
         children: [
           // Search & Filter header
           Container(
-            color: Colors.white,
+            color: Colors.transparent,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
               children: [

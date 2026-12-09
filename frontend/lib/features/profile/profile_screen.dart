@@ -14,7 +14,8 @@ import 'settings_screen.dart';
 import '../auth/login_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
-  const ProfileScreen({super.key});
+  final VoidCallback? onBack;
+  const ProfileScreen({super.key, this.onBack});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,9 +38,14 @@ class ProfileScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Profil'),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        leading: onBack != null
+            ? IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: onBack)
+            : null,
+        title: const Text('Profil', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),
@@ -59,7 +65,20 @@ class ProfileScreen extends ConsumerWidget {
             // Header Profile Card
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.divider),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
               child: Column(
                 children: [
                   AppAvatar(

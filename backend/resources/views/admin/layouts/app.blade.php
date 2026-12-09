@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Beranda') · Skull Link Admin</title>
+    <title>@yield('title', 'Beranda') · Skill Link Admin</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -31,7 +31,7 @@
            class="fixed inset-y-0 left-0 z-40 flex w-58 -translate-x-full flex-col border-r border-slate-900/8 bg-gradient-to-b from-[#418dd9] to-[rgba(229,225,208,0.88)] transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
         <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-5 pt-5 pb-4">
             <x-admin.logo size="size-8" />
-            <span class="text-base leading-none font-bold text-white">Skull Link</span>
+            <span class="text-base leading-none font-bold text-white">Skill Link</span>
         </a>
 
         <nav class="mt-2 flex-1 px-3">

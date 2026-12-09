@@ -49,7 +49,7 @@
                 <h2 class="section-title">Deadline pendaftaran lomba</h2>
                 <span class="text-xs text-slate-500">{{ $window }} hari ke depan</span>
             </div>
-            <a href="{{ route('admin.competitions.index') }}" class="text-xs font-medium text-slate-500 hover:text-[#0f76c8]">Semua lomba</a>
+            <a href="{{ route('admin.competitions.index') }}" class="shrink-0 text-xs font-medium text-slate-500 hover:text-[#0f76c8]">Semua lomba</a>
         </div>
 
         @if ($competitions->isEmpty())
@@ -80,43 +80,48 @@
                         $days = (int) today()->diffInDays($competition->deadline, false);
                         $beyond = $days > $window;
                         $isNext = $index === 0;
+                        $deadlinePos = $pos($competition->deadline);
                         $event = $competition->event_date && today()->diffInDays($competition->event_date, false) <= $window ? $competition->event_date : null;
+                        $labelAlign = $deadlinePos > 78
+                            ? 'right: ' . max(0, 100 - $deadlinePos) . '%'
+                            : ($deadlinePos < 16 ? 'left: ' . $deadlinePos . '%' : 'left: ' . $deadlinePos . '%; transform: translateX(-50%)');
                     @endphp
-                    <a href="{{ route('admin.competitions.edit', $competition) }}" class="group col-span-full grid grid-cols-subgrid items-center border-t border-slate-900/6 py-3 md:h-16 md:py-0">
+                    <a href="{{ route('admin.competitions.edit', $competition) }}" class="group col-span-full grid grid-cols-subgrid items-center border-t border-slate-900/6 py-3.5 md:h-20 md:py-0">
                         <div class="min-w-0 pr-6">
                             <p class="truncate text-sm font-semibold text-[#0f172a] group-hover:text-[#0f76c8]">{{ $competition->title }}</p>
                             <p class="truncate text-xs text-slate-500">{{ $competition->level }} · {{ $competition->teams_count }} tim terbentuk</p>
                         </div>
 
-                        <div class="relative mt-3 h-8 md:mt-0">
+                        <div class="relative mt-3 h-11 md:mt-0">
                             @foreach ($ticks as $tick)
                                 <span @class(['absolute inset-y-0 w-px', 'bg-[#0f76c8]/40' => $tick === 0, 'bg-slate-900/6' => $tick > 0]) style="left: {{ $tick / $window * 100 }}%"></span>
                             @endforeach
 
+                            {{-- Label placed cleanly above the track so it never collides with dots --}}
                             <span @class([
-                                'absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full',
+                                'absolute top-0.5 font-mono text-[11px] whitespace-nowrap tabular-nums leading-none',
+                                'text-[#0f76c8] font-medium' => $isNext,
+                                'text-slate-500' => !$isNext,
+                            ]) style="{{ $labelAlign }}">
+                                {{ $competition->deadline->locale('id')->translatedFormat('j M') }} · {{ $days === 0 ? 'hari ini' : ($beyond ? "{$days} hari →" : "{$days} hari") }}
+                            </span>
+
+                            <span @class([
+                                'absolute bottom-2.5 h-1.5 rounded-full',
                                 'bg-[#0f76c8]/25' => $isNext,
                                 'bg-slate-200' => !$isNext,
-                            ]) style="left: 0; width: {{ $pos($competition->deadline) }}%"></span>
+                            ]) style="left: 0; width: {{ $deadlinePos }}%"></span>
 
                             @if ($event && !$beyond)
-                                <span class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-2 ring-slate-400"
+                                <span class="absolute bottom-[5px] size-3 -translate-x-1/2 rounded-full bg-white ring-2 ring-slate-400"
                                       style="left: {{ $pos($event) }}%" title="Pelaksanaan {{ $event->format('d M Y') }}"></span>
                             @endif
 
                             <span @class([
-                                'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-white',
+                                'absolute bottom-[5px] size-3 -translate-x-1/2 rounded-full ring-4 ring-white',
                                 'bg-[#0f76c8]' => $isNext,
                                 'bg-slate-700' => !$isNext,
-                            ]) style="left: {{ $pos($competition->deadline) }}%"></span>
-
-                            <span @class([
-                                'absolute top-1/2 -translate-y-1/2 font-mono text-[11px] whitespace-nowrap tabular-nums',
-                                'text-[#0f76c8] font-medium' => $isNext,
-                                'text-slate-500' => !$isNext,
-                            ]) style="{{ $pos($competition->deadline) > 80 ? 'right: calc(' . (100 - $pos($competition->deadline)) . '% + 14px)' : 'left: calc(' . $pos($competition->deadline) . '% + 14px)' }}">
-                                {{ $competition->deadline->locale('id')->translatedFormat('j M') }} · {{ $days === 0 ? 'hari ini' : ($beyond ? "{$days} hari →" : "{$days} hari") }}
-                            </span>
+                            ]) style="left: {{ $deadlinePos }}%"></span>
                         </div>
                     </a>
                 @endforeach

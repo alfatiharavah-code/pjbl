@@ -77,7 +77,7 @@ class SettingsScreen extends ConsumerWidget {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   title: const Text('Keluar dari akun?'),
-                  content: const Text('Apakah Anda yakin ingin keluar dari akun Skull Link?'),
+                  content: const Text('Apakah Anda yakin ingin keluar dari akun Skill Link?'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
                     TextButton(

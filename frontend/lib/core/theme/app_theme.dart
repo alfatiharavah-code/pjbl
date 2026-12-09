@@ -2,14 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
-/// Instrument Sans matches the Laravel admin portal so both surfaces read as
-/// one product. Hierarchy comes from size and color; weights stay at 400-600.
+/// Plus Jakarta Sans matches the Skill Link Figma & Laravel admin portal.
 class AppTheme {
-  static TextStyle _font({double? size, FontWeight weight = FontWeight.w400, Color? color, double? height}) =>
-      GoogleFonts.instrumentSans(fontSize: size, fontWeight: weight, color: color, height: height);
+  static TextStyle _font({
+    double? size,
+    FontWeight weight = FontWeight.w400,
+    Color? color,
+    double? height,
+  }) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        height: height,
+      );
 
   static ThemeData get lightTheme {
-    final base = GoogleFonts.instrumentSansTextTheme();
+    final base = GoogleFonts.plusJakartaSansTextTheme();
 
     return ThemeData(
       useMaterial3: true,
@@ -24,15 +33,15 @@ class AppTheme {
         error: AppColors.danger,
       ),
       textTheme: base.copyWith(
-        displayLarge: _font(size: 32, weight: FontWeight.w500, color: AppColors.textPrimary),
-        headlineLarge: _font(size: 26, weight: FontWeight.w500, color: AppColors.textPrimary),
-        headlineMedium: _font(size: 20, weight: FontWeight.w600, color: AppColors.textPrimary),
-        titleLarge: _font(size: 18, weight: FontWeight.w600, color: AppColors.textPrimary),
+        displayLarge: _font(size: 32, weight: FontWeight.w700, color: AppColors.textPrimary),
+        headlineLarge: _font(size: 26, weight: FontWeight.w700, color: AppColors.textPrimary),
+        headlineMedium: _font(size: 20, weight: FontWeight.w700, color: AppColors.textPrimary),
+        titleLarge: _font(size: 18, weight: FontWeight.w700, color: AppColors.textPrimary),
         titleMedium: _font(size: 16, weight: FontWeight.w600, color: AppColors.textPrimary),
         bodyLarge: _font(size: 15, color: AppColors.textPrimary, height: 1.45),
         bodyMedium: _font(size: 14, color: AppColors.textSecondary, height: 1.45),
         bodySmall: _font(size: 12, color: AppColors.textMuted),
-        labelLarge: _font(size: 14, weight: FontWeight.w500),
+        labelLarge: _font(size: 14, weight: FontWeight.w600),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.divider, thickness: 1, space: 1),
       appBarTheme: AppBarTheme(
@@ -42,20 +51,20 @@ class AppTheme {
         scrolledUnderElevation: 0.5,
         centerTitle: false,
         iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 22),
-        titleTextStyle: _font(size: 18, weight: FontWeight.w600, color: AppColors.textPrimary),
+        titleTextStyle: _font(size: 18, weight: FontWeight.w700, color: AppColors.textPrimary),
       ),
       cardTheme: CardThemeData(
         color: AppColors.card,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.divider),
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.border),
         ),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: AppColors.textMuted,
-        titleTextStyle: _font(size: 14, weight: FontWeight.w500, color: AppColors.textPrimary),
+        titleTextStyle: _font(size: 14, weight: FontWeight.w600, color: AppColors.textPrimary),
         subtitleTextStyle: _font(size: 12, color: AppColors.textMuted),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -63,37 +72,37 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           elevation: 0,
-          minimumSize: const Size(64, 44),
+          minimumSize: const Size(64, 46),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: _font(size: 14, weight: FontWeight.w500),
+          textStyle: _font(size: 14, weight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
           side: const BorderSide(color: AppColors.border),
-          minimumSize: const Size(64, 44),
+          minimumSize: const Size(64, 46),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: _font(size: 14, weight: FontWeight.w500),
+          textStyle: _font(size: 14, weight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
-          textStyle: _font(size: 14, weight: FontWeight.w500),
+          textStyle: _font(size: 14, weight: FontWeight.w600),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.raised,
         selectedColor: AppColors.primarySurface,
         side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        labelStyle: _font(size: 13, color: AppColors.textSecondary),
-        secondaryLabelStyle: _font(size: 13, weight: FontWeight.w500, color: AppColors.primary),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        labelStyle: _font(size: 13, weight: FontWeight.w500, color: AppColors.textSecondary),
+        secondaryLabelStyle: _font(size: 13, weight: FontWeight.w600, color: AppColors.primary),
         checkmarkColor: AppColors.primary,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -105,7 +114,7 @@ class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.divider),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -126,8 +135,8 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => _font(
             size: 12,
-            weight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
-            color: states.contains(WidgetState.selected) ? AppColors.textPrimary : AppColors.textMuted,
+            weight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: states.contains(WidgetState.selected) ? AppColors.primary : AppColors.textMuted,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(

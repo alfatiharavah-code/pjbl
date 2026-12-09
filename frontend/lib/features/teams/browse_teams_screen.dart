@@ -13,7 +13,8 @@ import 'create_team_screen.dart';
 import '../recruitment/join_request_dialog.dart';
 
 class BrowseTeamsScreen extends ConsumerStatefulWidget {
-  const BrowseTeamsScreen({super.key});
+  final VoidCallback? onBack;
+  const BrowseTeamsScreen({super.key, this.onBack});
 
   @override
   ConsumerState<BrowseTeamsScreen> createState() => _BrowseTeamsScreenState();
@@ -54,19 +55,36 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Cari tim'),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        leading: widget.onBack != null
+            ? IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: widget.onBack)
+            : null,
+        title: const Text('Cari tim', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.add_rounded),
-            tooltip: 'Buat tim baru',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CreateTeamScreen()),
-              );
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.add_rounded, color: AppColors.textPrimary, size: 20),
+                tooltip: 'Buat tim baru',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CreateTeamScreen()),
+                  );
+                },
+              ),
+            ),
           ),
         ],
       ),
@@ -74,7 +92,7 @@ class _BrowseTeamsScreenState extends ConsumerState<BrowseTeamsScreen> {
         children: [
           // Filter Header
           Container(
-            color: AppColors.background,
+            color: Colors.transparent,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(
               children: [
