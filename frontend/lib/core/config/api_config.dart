@@ -16,8 +16,13 @@ class ApiConfig {
   /// File uploads (certificates) can take longer on slow connections.
   static const Duration uploadTimeout = Duration(seconds: 60);
 
+  /// Server produksi, dipakai otomatis oleh build release (`flutter build apk`).
+  static const String productionUrl = 'https://skilllink.biz.id/api';
+
   static String get baseUrl {
     if (_override.isNotEmpty) return _override;
+
+    if (kReleaseMode) return productionUrl;
 
     // Android emulator cannot reach the host machine through localhost.
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
