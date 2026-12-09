@@ -6,7 +6,7 @@
 @source "../../storage/framework/views/*.php";
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
 
@@ -17,81 +17,81 @@
 }
 
 /*
- | Palette: neutral slate ramp for surfaces and text, sky-700 as the single
- | accent (primary action, selection, today on the deadline timeline).
+ | Palette: Figma Skill/Skull Link design — soft sky-to-cream canvas,
+ | #418dd9 gradient sidebar, #1e5bb8 / #1d61d8 primary accent, crisp white cards.
  */
 
 @utility btn {
-    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-[color,background-color,border-color,transform] select-none active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-sky-700/30 focus-visible:outline-none disabled:opacity-50;
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-[color,background-color,border-color,transform,box-shadow] select-none active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#1e5bb8]/30 focus-visible:outline-none disabled:opacity-50;
 }
 
 @utility card {
-    @apply rounded-xl border border-slate-900/8 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+    @apply rounded-[20px] border border-slate-400/60 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)];
 }
 
 @layer components {
     .card-link {
-        @apply card transition-colors hover:border-slate-900/16;
+        @apply card transition-all hover:border-[#1e5bb8]/50 hover:shadow-[0_6px_16px_rgba(30,91,184,0.08)];
     }
 
     .input {
-        @apply block h-9 w-full rounded-lg border border-slate-900/12 bg-white px-3 text-sm text-slate-900 transition-colors placeholder:text-slate-400 hover:border-slate-900/20 focus:border-sky-700 focus:ring-2 focus:ring-sky-700/15 focus:outline-none;
+        @apply block h-10 w-full rounded-xl border border-slate-400/70 bg-white px-3.5 text-sm text-[#111827] transition-colors placeholder:text-[#6b7280] hover:border-slate-500 focus:border-[#1e5bb8] focus:ring-2 focus:ring-[#1e5bb8]/15 focus:outline-none;
     }
 
     textarea.input {
-        @apply h-auto py-2 leading-relaxed;
+        @apply h-auto py-2.5 leading-relaxed;
     }
 
     .btn-primary {
-        @apply btn bg-sky-700 text-white hover:bg-sky-800;
+        @apply btn bg-[#1e5bb8] text-white shadow-sm hover:bg-[#194d9c];
     }
 
     .btn-secondary {
-        @apply btn border border-slate-900/12 bg-white text-slate-800 hover:bg-slate-50;
+        @apply btn border border-slate-300 bg-white text-[#111827] hover:bg-slate-50;
     }
 
     .btn-ghost {
-        @apply btn px-3 text-slate-600 hover:bg-slate-900/5 hover:text-slate-900;
+        @apply btn px-3 text-slate-600 hover:bg-white/70 hover:text-[#111827];
     }
 
     .btn-danger {
-        @apply btn border border-rose-600/20 bg-white text-rose-700 hover:bg-rose-50;
+        @apply btn border border-rose-600/25 bg-white text-rose-700 hover:bg-rose-50;
     }
 
     .icon-btn {
-        @apply inline-flex size-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-900/5 hover:text-slate-900;
+        @apply inline-flex size-10 items-center justify-center rounded-full border border-[#e3e9f3] bg-white text-slate-600 shadow-sm transition-colors hover:border-slate-300 hover:text-[#111827];
     }
 
     .chip {
-        @apply inline-flex h-6 items-center rounded-md bg-slate-100 px-2 text-xs text-slate-600;
+        @apply inline-flex h-7 items-center rounded-[10px] bg-[#eef2f7] px-3 text-[13px] font-medium text-[#374151];
     }
 
     .link {
-        @apply text-sm text-slate-500 transition-colors hover:text-slate-900;
+        @apply text-[13px] font-bold text-[#1e5bb8] transition-colors hover:text-[#16448c];
     }
 
     .label {
-        @apply text-xs text-slate-500;
+        @apply text-xs font-medium text-[#6b7280];
     }
 
     .page-title {
-        @apply text-[28px] leading-tight font-medium text-slate-900;
+        @apply text-[28px] leading-tight font-bold text-[#111827];
     }
 
     .page-subtitle {
-        @apply mt-1 text-sm text-slate-500;
+        @apply mt-1 text-[13px] text-[#0f172a]/80;
     }
 
     .section-title {
-        @apply text-base font-medium text-slate-900;
+        @apply text-[18px] font-bold text-[#111827];
     }
 
     .th {
-        @apply h-10 px-4 text-left text-xs font-normal text-slate-500;
+        @apply h-10 px-4 text-left text-xs font-semibold text-[#6b7280];
     }
 
     .td {
-        @apply h-14 px-4 align-middle text-sm text-slate-700;
+        @apply h-14 px-4 align-middle text-sm text-[#374151];
     }
 
     .mono {

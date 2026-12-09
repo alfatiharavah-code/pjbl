@@ -11,7 +11,7 @@
         <a href="{{ route('admin.students.create') }}" class="btn-primary"><x-admin.icon name="plus" class="size-4" /> Tambah NPM</a>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div class="min-w-0">
             <form method="GET" class="mb-4 flex flex-wrap gap-2">
                 <input type="search" name="q" value="{{ request('q') }}" placeholder="NPM, nama, atau kelas" aria-label="Cari NPM" class="input max-w-xs">
@@ -90,8 +90,11 @@
                     <h2 class="section-title">Impor dari CSV</h2>
                     <p class="mt-1 text-sm leading-relaxed text-slate-500">NPM yang sudah ada akan diperbarui. Status boleh kosong, nilainya aktif.</p>
                 </div>
-                <pre class="mono rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">npm,nama,angkatan,kelas,status
+                <div>
+                    <p class="mb-1.5 text-xs font-semibold text-slate-600">Format kolom CSV</p>
+                    <pre class="mono overflow-x-auto whitespace-pre rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-700">npm,nama,angkatan,kelas,status
 2415061001,Dimas,2024,TRPL-A,active</pre>
+                </div>
                 <x-admin.field label="File CSV" name="file">
                     <input id="file" type="file" name="file" accept=".csv,text/csv" required
                            class="block w-full text-sm text-slate-600 file:mr-3 file:h-8 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:text-sm file:text-slate-800 hover:file:bg-slate-200">

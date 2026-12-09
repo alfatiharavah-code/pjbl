@@ -18,7 +18,7 @@ class ApiConfig {
 
     // Android emulator cannot reach the host machine through localhost.
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.217.215.142:8000/api';
+      return 'http://172.20.10.2:8000/api';
     }
 
     return 'http://localhost:8000/api';
